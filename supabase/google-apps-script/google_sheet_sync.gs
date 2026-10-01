@@ -18,7 +18,7 @@ function doPost(e) {
     }
 
     const email = String(payload.email || '').trim().toLowerCase();
-    const intestazioneEmail = String(payload.colonna_email || 'email').trim();
+    const intestazioneEmail = String(payload.colonna_email || '1').trim();
     const valori = payload.valori || {};
     if (!email) throw new Error('Email mancante');
 
@@ -27,9 +27,7 @@ function doPost(e) {
     if (dati.length === 0) throw new Error('Foglio vuoto');
 
     const intestazioni = dati[0].map(v => String(v).trim());
-    const indiceEmail = intestazioni.findIndex(
-      v => v.toLowerCase() === intestazioneEmail.toLowerCase()
-    );
+    const indiceEmail = indiceColonna(intestazioneEmail, intestazioni);
     if (indiceEmail < 0) {
       throw new Error(`Colonna email "${intestazioneEmail}" non trovata`);
     }
@@ -45,9 +43,7 @@ function doPost(e) {
 
     const numeroRiga = righe[0];
     Object.entries(valori).forEach(([colonna, valore]) => {
-      const indice = intestazioni.findIndex(
-        v => v.toLowerCase() === String(colonna).trim().toLowerCase()
-      );
+      const indice = indiceColonna(String(colonna).trim(), intestazioni);
       if (indice < 0) throw new Error(`Colonna "${colonna}" non trovata`);
       foglio.getRange(numeroRiga, indice + 1).setValue(valore ?? '');
     });
@@ -59,6 +55,20 @@ function doPost(e) {
       error: errore instanceof Error ? errore.message : String(errore),
     });
   }
+}
+
+function indiceColonna(colonnaConfigurata, intestazioni) {
+  const chiave = String(colonnaConfigurata || '').trim();
+  if (!chiave) return -1;
+
+  if (/^[1-9]\d*$/.test(chiave)) {
+    const indice = Number(chiave) - 1;
+    return indice >= 0 && indice < intestazioni.length ? indice : -1;
+  }
+
+  return intestazioni.findIndex(
+    v => String(v).trim().toLowerCase() === chiave.toLowerCase()
+  );
 }
 
 function apriFoglio(sheetUrl) {

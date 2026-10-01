@@ -100,7 +100,7 @@ export default {
 
         const valori: Record<string, unknown> = {}
         const valoriLegacy: Record<string, unknown> = {}
-        let colonnaEmail = 'email'
+        let colonnaEmail = '1'
         for (const mappa of mappature) {
           const campo = String(mappa.campo_sorgente ?? '')
           const colonna = String(mappa.colonna_google ?? '').trim()

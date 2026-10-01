@@ -37,6 +37,86 @@ function errorMessage(error: unknown): string {
   return String(error)
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
+const TAG_HTML_CONSENTITI = new Set([
+  'b',
+  'strong',
+  'i',
+  'em',
+  'u',
+  'small',
+  'big',
+  'br',
+  'p',
+  'ul',
+  'ol',
+  'li',
+])
+
+function sanitizeRichTextHtml(input: string): string {
+  const source = input.replaceAll('\r\n', '\n')
+  const tokens = source.split(/(<[^>]+>)/g)
+  const out: string[] = []
+
+  for (const token of tokens) {
+    if (!token) continue
+
+    if (token.startsWith('<') && token.endsWith('>')) {
+      const match = token.match(/^<\s*(\/?)\s*([a-zA-Z0-9]+)\b[^>]*>$/)
+      if (!match) continue
+
+      const chiusura = match[1] === '/'
+      const tag = match[2].toLowerCase()
+      if (!TAG_HTML_CONSENTITI.has(tag)) continue
+
+      if (tag === 'br') {
+        out.push('<br>')
+      } else {
+        out.push(chiusura ? `</${tag}>` : `<${tag}>`)
+      }
+
+      continue
+    }
+
+    out.push(escapeHtml(token).replaceAll('\n', '<br>'))
+  }
+
+  return out.join('')
+}
+
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&quot;', '"')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&amp;', '&')
+}
+
+function richTextToPlainText(html: string): string {
+  const withBreaks = html
+    .replaceAll(/<\s*br\s*\/?>/gi, '\n')
+    .replaceAll(/<\s*\/p\s*>/gi, '\n\n')
+    .replaceAll(/<\s*p\s*>/gi, '')
+    .replaceAll(/<\s*li\s*>/gi, '- ')
+    .replaceAll(/<\s*\/li\s*>/gi, '\n')
+    .replaceAll(/<\s*\/?(ul|ol|b|strong|i|em|u|small|big)\s*>/gi, '')
+    .replaceAll(/<[^>]+>/g, '')
+
+  return decodeHtmlEntities(withBreaks)
+    .replaceAll(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 function parseSecretKey(): string {
   const direct = Deno.env.get('PROJECT_SECRET_KEY')?.trim()
   if (direct) return direct
@@ -192,13 +272,15 @@ async function inviaFcm(
   accessToken: string,
   projectId: string,
   token: string,
-  messaggio: Record<string, unknown>,
+  metaMessaggio: Record<string, unknown>,
+  titolo: string,
+  corpo: string,
 ) {
   const dataPayload: Record<string, string> = {
-    messaggio_id: String(messaggio.id ?? ''),
-    anno_accademico: String(messaggio.anno_accademico ?? ''),
-    origine_tabella: String(messaggio.origine_tabella ?? ''),
-    origine_id: String(messaggio.origine_id ?? ''),
+    messaggio_id: String(metaMessaggio.id ?? ''),
+    anno_accademico: String(metaMessaggio.anno_accademico ?? ''),
+    origine_tabella: String(metaMessaggio.origine_tabella ?? ''),
+    origine_id: String(metaMessaggio.origine_id ?? ''),
   }
 
   const response = await fetch(
@@ -213,8 +295,8 @@ async function inviaFcm(
         message: {
           token,
           notification: {
-            title: String(messaggio.titolo ?? 'Notifica'),
-            body: String(messaggio.messaggio ?? ''),
+            title: titolo,
+            body: corpo,
           },
           data: dataPayload,
           android: {
@@ -226,8 +308,8 @@ async function inviaFcm(
           },
           webpush: {
             notification: {
-              title: String(messaggio.titolo ?? 'Notifica'),
-              body: String(messaggio.messaggio ?? ''),
+              title: titolo,
+              body: corpo,
               icon: `${WEB_APP_URL}/icons/Icon-192.png`,
               badge: `${WEB_APP_URL}/icons/Icon-192.png`,
             },
@@ -282,12 +364,14 @@ async function inviaSmtpEmail(
   to: string,
   subject: string,
   textBody: string,
+  htmlBody: string,
 ) {
   const payload: Record<string, unknown> = {
     from: config.fromEmail,
     to,
     subject,
     text: textBody,
+    html: htmlBody,
   }
   if (config.replyTo) payload.replyTo = config.replyTo
 
@@ -349,6 +433,10 @@ async function inviaEmailMessaggio(
   messaggio: Record<string, any>,
   smtpConfig: SmtpConfig | null,
 ) {
+  const titoloMessaggio = String(messaggio.titolo ?? 'Notifica')
+  const corpoHtml = sanitizeRichTextHtml(String(messaggio.messaggio ?? ''))
+  const corpoText = richTextToPlainText(corpoHtml)
+
   const oggi = new Date().toISOString().slice(0, 10)
   const nowIso = new Date().toISOString()
 
@@ -428,8 +516,9 @@ async function inviaEmailMessaggio(
       transporter,
       smtpConfig,
       emailDestinatario,
-      String(messaggio.titolo ?? 'Notifica'),
-      String(messaggio.messaggio ?? ''),
+      titoloMessaggio,
+      corpoText,
+      corpoHtml,
     )
 
     if (esito.ok) {
@@ -470,6 +559,10 @@ async function inviaMessaggio(
   fcmConfig: FcmConfig | null,
   smtpConfig: SmtpConfig | null,
 ) {
+  const titoloMessaggio = String(messaggio.titolo ?? 'Notifica')
+  const corpoHtml = sanitizeRichTextHtml(String(messaggio.messaggio ?? ''))
+  const corpoText = richTextToPlainText(corpoHtml)
+
   if (
     messaggio.programmata_per &&
     new Date(messaggio.programmata_per) > new Date()
@@ -660,6 +753,8 @@ async function inviaMessaggio(
         fcmConfig.projectId,
         dispositivo.token,
         messaggio,
+        titoloMessaggio,
+        corpoText,
       )
 
       if (esito.ok) {

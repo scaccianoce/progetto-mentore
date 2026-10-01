@@ -6,6 +6,62 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../app/app_session_controller.dart';
 import 'google_sheet_controller.dart';
 
+const List<_CampoGoogleSheetStandard> _campiGoogleSheetStandard = [
+  _CampoGoogleSheetStandard('cognome', 'Cognome', 2),
+  _CampoGoogleSheetStandard('nome', 'Nome', 3),
+  _CampoGoogleSheetStandard('semestre', 'Semestre del corso', 4),
+  _CampoGoogleSheetStandard('cellulare', 'Cellulare', 5),
+  _CampoGoogleSheetStandard('primo_mentore', 'Primo mentore', 6),
+  _CampoGoogleSheetStandard('secondo_mentore', 'Secondo mentore', 7),
+  _CampoGoogleSheetStandard('senior_supporto', 'Senior a supporto', 8),
+  _CampoGoogleSheetStandard('data_visita_1', 'Data prima visita', 9),
+  _CampoGoogleSheetStandard('data_visita_2', 'Data seconda visita', 10),
+  _CampoGoogleSheetStandard('data_visita_3', 'Data terza visita', 11),
+  _CampoGoogleSheetStandard('data_visita_4', 'Data quarta visita', 12),
+  _CampoGoogleSheetStandard('data_focus_group', 'Data incontro studenti', 13),
+  _CampoGoogleSheetStandard('data_incontro_finale', 'Data incontro finale', 14),
+  _CampoGoogleSheetStandard('data_invio_scheda', 'Data invio scheda', 15),
+  _CampoGoogleSheetStandard('data_inizio', 'Data inizio corso', 16),
+  _CampoGoogleSheetStandard('data_fine', 'Data fine corso', 17),
+  _CampoGoogleSheetStandard('insegnamento', 'Nome insegnamento', 18),
+  _CampoGoogleSheetStandard('cds', 'Corso di studi', 19),
+  _CampoGoogleSheetStandard('sede', 'Sede', 20),
+  _CampoGoogleSheetStandard('giorni_orari_lezioni', 'Giorni/orario lezioni', 21),
+  _CampoGoogleSheetStandard('numero_studenti', 'Numero studenti attesi', 22),
+  _CampoGoogleSheetStandard('note', 'Note', 23),
+  _CampoGoogleSheetStandard('link_questionario', 'Link questionario', 24),
+  _CampoGoogleSheetStandard('azioni_miglioramento', 'Azioni di miglioramento', 25),
+];
+
+const Map<String, String> _etichetteCampiGoogleSheet = {
+  'mentoraggio_id': 'ID mentoraggio',
+  'email_unipa': 'Email UniPa',
+  'cognome': 'Cognome',
+  'nome': 'Nome',
+  'semestre': 'Semestre del corso',
+  'cellulare': 'Cellulare',
+  'primo_mentore': 'Primo mentore',
+  'secondo_mentore': 'Secondo mentore',
+  'senior_supporto': 'Senior a supporto',
+  'data_visita_1': 'Data prima visita',
+  'data_visita_2': 'Data seconda visita',
+  'data_visita_3': 'Data terza visita',
+  'data_visita_4': 'Data quarta visita',
+  'data_focus_group': 'Data incontro studenti',
+  'data_incontro_finale': 'Data incontro finale',
+  'data_invio_scheda': 'Data invio scheda',
+  'data_inizio': 'Data inizio corso',
+  'data_fine': 'Data fine corso',
+  'insegnamento': 'Nome insegnamento',
+  'cds': 'Corso di studi',
+  'sede': 'Sede',
+  'giorni_orari_lezioni': 'Giorni/orario lezioni',
+  'numero_studenti': 'Numero studenti attesi',
+  'note': 'Note',
+  'link_questionario': 'Link questionario',
+  'azioni_miglioramento': 'Azioni di miglioramento',
+};
+
 class GoogleSheetPage extends StatefulWidget {
   const GoogleSheetPage({super.key, required this.sessione});
 
@@ -249,8 +305,9 @@ class _GoogleSheetEditorState extends State<_GoogleSheetEditor> {
         ),
       );
     }
-    if (_mappature.isEmpty) {
-      _mappature.add(_MappaEditor());
+    _assicuratiMappaEmail();
+    if (_mappature.length == 1 && _mappature.first.campo == _campoEmail) {
+      _aggiungiCampiStandardMancanti();
     }
   }
 
@@ -312,6 +369,11 @@ class _GoogleSheetEditorState extends State<_GoogleSheetEditor> {
                   validator: widget.esistente == null ? _obbligatorio : null,
                 ),
                 const SizedBox(height: 12),
+                const Text(
+                  'La colonna 1 del foglio deve contenere sempre l\'email del partecipante. '
+                  'Le altre corrispondenze usano il numero colonna (es. 2, 3, 4...).',
+                ),
+                const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   key: ValueKey('sorgente-$_sorgente'),
                   isExpanded: true,
@@ -337,9 +399,10 @@ class _GoogleSheetEditorState extends State<_GoogleSheetEditor> {
                           .toString();
                       _campoEmail = _sorgenteCorrente['campo_email_default']
                           .toString();
-                      for (final m in _mappature) {
-                        m.campo = null;
-                      }
+                      _mappature
+                        ..clear()
+                        ..add(_MappaEditor(campo: _campoEmail, colonna: '1'));
+                      _aggiungiCampiStandardMancanti();
                     });
                   },
                 ),
@@ -357,7 +420,10 @@ class _GoogleSheetEditorState extends State<_GoogleSheetEditor> {
                       child: _dropdownCampo(
                         'Campo email',
                         _campoEmail,
-                        (v) => setState(() => _campoEmail = v!),
+                        (v) => setState(() {
+                          _campoEmail = v!;
+                          _assicuratiMappaEmail();
+                        }),
                       ),
                     ),
                   ],
@@ -385,6 +451,11 @@ class _GoogleSheetEditorState extends State<_GoogleSheetEditor> {
                           setState(() => _mappature.add(_MappaEditor())),
                       icon: const Icon(Icons.add),
                       label: const Text('Aggiungi riga'),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => setState(_aggiungiCampiStandardMancanti),
+                      icon: const Icon(Icons.playlist_add_check),
+                      label: const Text('Carica campi standard (2-25)'),
                     ),
                   ],
                 ),
@@ -425,6 +496,7 @@ class _GoogleSheetEditorState extends State<_GoogleSheetEditor> {
 
   Widget _rigaMappa(int indice) {
     final mappa = _mappature[indice];
+    final mappaEmail = mappa.campo == _campoEmail;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -439,10 +511,13 @@ class _GoogleSheetEditorState extends State<_GoogleSheetEditor> {
                 for (final campo in _campi)
                   DropdownMenuItem(
                     value: campo,
-                    child: Text('$_sorgente.$campo'),
+                    child: Text(
+                      '$_sorgente.$campo'
+                      '${_etichetteCampiGoogleSheet[campo] == null ? '' : ' · ${_etichetteCampiGoogleSheet[campo]}'}',
+                    ),
                   ),
               ],
-              onChanged: (v) => mappa.campo = v,
+              onChanged: mappaEmail ? null : (v) => mappa.campo = v,
               validator: (v) => v == null ? 'Campo obbligatorio' : null,
             ),
           ),
@@ -453,15 +528,26 @@ class _GoogleSheetEditorState extends State<_GoogleSheetEditor> {
           Expanded(
             child: TextFormField(
               controller: mappa.colonna,
-              decoration: const InputDecoration(
-                labelText: 'Colonna Google Sheet',
+              keyboardType: TextInputType.number,
+              readOnly: mappaEmail,
+              decoration: InputDecoration(
+                labelText: mappaEmail
+                    ? 'Colonna Google Sheet (email obbligatoria)'
+                    : 'Numero colonna Google Sheet',
               ),
-              validator: _obbligatorio,
+              validator: (v) {
+                final testo = v?.trim() ?? '';
+                if (testo.isEmpty) return 'Campo obbligatorio';
+                if (!RegExp(r'^[1-9]\d*$').hasMatch(testo)) {
+                  return 'Inserire un numero colonna valido (1, 2, 3...)';
+                }
+                return null;
+              },
             ),
           ),
           IconButton(
             tooltip: 'Rimuovi riga',
-            onPressed: _mappature.length == 1
+            onPressed: _mappature.length == 1 || mappaEmail
                 ? null
                 : () => setState(() {
                     _mappature.removeAt(indice).dispose();
@@ -477,10 +563,24 @@ class _GoogleSheetEditorState extends State<_GoogleSheetEditor> {
       valore == null || valore.trim().isEmpty ? 'Campo obbligatorio' : null;
 
   void _salva() {
+    _assicuratiMappaEmail();
     if (!_formKey.currentState!.validate()) return;
+
+    final mappaEmail = _mappature.where((m) => m.campo == _campoEmail).toList();
+    if (mappaEmail.length != 1 || mappaEmail.first.colonna.text.trim() != '1') {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Il campo email deve essere presente una sola volta e mappato sulla colonna 1.',
+          ),
+        ),
+      );
+      return;
+    }
+
     final campi = _mappature.map((m) => m.campo).toList(growable: false);
     final colonne = _mappature
-        .map((m) => m.colonna.text.trim().toLowerCase())
+        .map((m) => m.colonna.text.trim())
         .toList(growable: false);
     if (campi.toSet().length != campi.length ||
         colonne.toSet().length != colonne.length) {
@@ -513,6 +613,35 @@ class _GoogleSheetEditorState extends State<_GoogleSheetEditor> {
       ],
     });
   }
+
+  void _assicuratiMappaEmail() {
+    final indice = _mappature.indexWhere((m) => m.campo == _campoEmail);
+    if (indice >= 0) {
+      _mappature[indice].colonna.text = '1';
+      return;
+    }
+    _mappature.insert(0, _MappaEditor(campo: _campoEmail, colonna: '1'));
+  }
+
+  void _aggiungiCampiStandardMancanti() {
+    final disponibili = _campi.toSet();
+    final presenti = _mappature
+        .map((mappa) => mappa.campo)
+        .whereType<String>()
+        .toSet();
+
+    for (final campo in _campiGoogleSheetStandard) {
+      if (!disponibili.contains(campo.campoSorgente)) continue;
+      if (presenti.contains(campo.campoSorgente)) continue;
+      _mappature.add(
+        _MappaEditor(
+          campo: campo.campoSorgente,
+          colonna: campo.colonnaPredefinita.toString(),
+        ),
+      );
+    }
+    _assicuratiMappaEmail();
+  }
 }
 
 class _MappaEditor {
@@ -523,4 +652,16 @@ class _MappaEditor {
   final TextEditingController colonna;
 
   void dispose() => colonna.dispose();
+}
+
+class _CampoGoogleSheetStandard {
+  const _CampoGoogleSheetStandard(
+    this.campoSorgente,
+    this.etichetta,
+    this.colonnaPredefinita,
+  );
+
+  final String campoSorgente;
+  final String etichetta;
+  final int colonnaPredefinita;
 }

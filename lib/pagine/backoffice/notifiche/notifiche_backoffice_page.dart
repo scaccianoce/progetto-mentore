@@ -685,7 +685,11 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
                 minLines: 4,
                 maxLines: null,
                 keyboardType: TextInputType.multiline,
-                decoration: const InputDecoration(labelText: 'Messaggio'),
+                decoration: const InputDecoration(
+                  labelText: 'Messaggio',
+                  helperText:
+                      'Email HTML base: <b>, <i>, <u>, <small>, <big>, <br>, <p>, <ul>, <ol>, <li>.',
+                ),
               ),
               DropdownButtonFormField<String>(
                 initialValue: _tipiDestinatari.contains(_destinatari) ? _destinatari : null,
@@ -1590,7 +1594,11 @@ class _RegolaDialogState extends State<_RegolaDialog> {
                 minLines: 4,
                 maxLines: null,
                 keyboardType: TextInputType.multiline,
-                decoration: const InputDecoration(labelText: 'Messaggio template'),
+                decoration: const InputDecoration(
+                  labelText: 'Messaggio template',
+                  helperText:
+                      'Email HTML base: <b> </b>, <i> </i>, <u> </u>, <small> </small>, <big> </big>, <br>, <p> </p>, <ul> </ul>, <ol> </ol>, <li> </li>.',
+                ),
               ),
               if (_errore != null)
                 Padding(
