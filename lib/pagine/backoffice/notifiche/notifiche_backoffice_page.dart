@@ -11,10 +11,10 @@ String _etichettaTipoEvento(String? valore) {
   return switch (valore) {
     'insert' || 'nuovo_inserimento' => 'Nuovo inserimento',
     'update' || 'aggiornamento' => 'Aggiornamento',
-    'data' || 'reminder_prima_data' => 'Reminder prima della data',
+    'data' || 'reminder_prima_data' => 'Reminder prima o dopo la data',
     'reminder_giorno_data' => 'Reminder il giorno stesso',
     'reminder_dopo_data' => 'Reminder dopo la data',
-    'programmata' => 'Programmata',
+    'programmata' => 'Data prefissata',
     _ => (valore ?? '').trim().isEmpty ? 'Manuale' : valore!,
   };
 }
@@ -22,16 +22,17 @@ String _etichettaTipoEvento(String? valore) {
 String _etichettaDestinatari(String? valore, {String? annoPreparazione}) {
   return switch (valore) {
     'tutti' => 'Tutti',
-    'participant' || 'partecipanti' => annoPreparazione == null
-        ? 'Partecipanti'
-        : 'Partecipanti · $annoPreparazione',
+    'participant' || 'partecipanti' =>
+      annoPreparazione == null
+          ? 'Partecipanti'
+          : 'Partecipanti · $annoPreparazione',
     'mentor' => 'Mentori',
     'mentee' => 'Mentee',
-    'senior' => 'Coordinatori',
+    'senior' => 'Senior',
     'coordinatori' => 'Coordinatori',
     'amministratori' => 'Amministratori',
-    'mentor_senior' => 'Mentori e coordinatori',
-    'mentor_senior_mentee' => 'Mentori, coordinatori e mentee',
+    'mentor_senior' => 'Mentori e senior',
+    'mentor_senior_mentee' => 'Mentori, senior e mentee',
     'iscritti_evento' => 'Iscritti all\'evento',
     'iscritti_house_of_mentore' => 'Iscritti House of Mentore',
     'manuale' => 'Persone selezionate',
@@ -39,13 +40,22 @@ String _etichettaDestinatari(String? valore, {String? annoPreparazione}) {
   };
 }
 
+const _tabellaRegoleMentoraggi = 'vista_mentoraggi';
+const _tipiRegoleMentoraggi = <String>{'data', 'programmata'};
+const _destinatariRegoleMentoraggi = <String>{
+  'mentor',
+  'mentee',
+  'senior',
+  'mentor_senior',
+  'mentor_senior_mentee',
+};
+
 String _etichettaCanali({required bool inviaPush, required bool inviaEmail}) {
   if (inviaPush && inviaEmail) return 'Push + Email';
   if (inviaPush) return 'Solo push';
   if (inviaEmail) return 'Solo email';
   return 'Nessun canale';
 }
-
 
 /// Backoffice notifiche riservato a owner e organizer.
 ///
@@ -84,7 +94,10 @@ class _NotificheBackofficePageState extends State<NotificheBackofficePage> {
             children: <Widget>[
               const TabBar(
                 tabs: <Widget>[
-                  Tab(icon: Icon(Icons.notifications_outlined), text: 'Messaggi'),
+                  Tab(
+                    icon: Icon(Icons.notifications_outlined),
+                    text: 'Messaggi',
+                  ),
                   Tab(icon: Icon(Icons.rule_outlined), text: 'Regole'),
                 ],
               ),
@@ -104,7 +117,6 @@ class _NotificheBackofficePageState extends State<NotificheBackofficePage> {
     );
   }
 }
-
 
 // ============================================================================
 // SEZIONE INCORPORATA DA notifiche_backoffice_messaggi.dart
@@ -290,8 +302,9 @@ class _NotificheMessaggiBackofficePageState
         e,
         messaggioGenerico: 'Nuovo tentativo non riuscito.',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
     }
   }
 
@@ -331,7 +344,8 @@ class _NotificheMessaggiBackofficePageState
     final id = messaggio['id']?.toString();
     if (id == null || id.isEmpty) return;
 
-    final conferma = await showDialog<bool>(
+    final conferma =
+        await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Elimina notifica'),
@@ -357,9 +371,9 @@ class _NotificheMessaggiBackofficePageState
     try {
       await widget.controller.eliminaMessaggio(id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Notifica eliminata.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Notifica eliminata.')));
       await _carica();
     } catch (e) {
       if (!mounted) return;
@@ -367,8 +381,9 @@ class _NotificheMessaggiBackofficePageState
         e,
         messaggioGenerico: 'Eliminazione non riuscita.',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
     }
   }
 
@@ -438,8 +453,9 @@ class _DestinatariMessaggioDialogState
       _errore = null;
     });
     try {
-      final destinatari =
-          await widget.controller.caricaDestinatari(widget.messaggioId);
+      final destinatari = await widget.controller.caricaDestinatari(
+        widget.messaggioId,
+      );
       if (!mounted) return;
       setState(() => _destinatari = destinatari);
     } catch (e) {
@@ -485,16 +501,24 @@ class _DestinatariMessaggioDialogState
                       separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (context, index) {
                         final d = _destinatari[index];
-                        final nome = '${d['cognome'] ?? ''} ${d['nome'] ?? ''}'.trim();
+                        final nome = '${d['cognome'] ?? ''} ${d['nome'] ?? ''}'
+                            .trim();
                         final pushErrore = d['push_errore']?.toString().trim();
-                        final emailErrore = d['email_errore']?.toString().trim();
+                        final emailErrore = d['email_errore']
+                            ?.toString()
+                            .trim();
                         return ListTile(
                           leading: CircleAvatar(child: Text('${index + 1}')),
-                          title: Text(nome.isEmpty ? d['user_id']?.toString() ?? 'Utente' : nome),
+                          title: Text(
+                            nome.isEmpty
+                                ? d['user_id']?.toString() ?? 'Utente'
+                                : nome,
+                          ),
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              if ((d['email_unipa']?.toString() ?? '').isNotEmpty)
+                              if ((d['email_unipa']?.toString() ?? '')
+                                  .isNotEmpty)
                                 Text(d['email_unipa'].toString()),
                               Text(
                                 'Push: ${d['push_stato'] ?? d['stato'] ?? ''}'
@@ -506,7 +530,9 @@ class _DestinatariMessaggioDialogState
                                 '${d['email_inviata_at'] == null ? '' : ' · inviata ${_formattaDataDb(d['email_inviata_at'])}'}',
                               ),
                               if (d['letto_at'] != null)
-                                Text('Letta il ${_formattaDataDb(d['letto_at'])}'),
+                                Text(
+                                  'Letta il ${_formattaDataDb(d['letto_at'])}',
+                                ),
                               if (pushErrore != null && pushErrore.isNotEmpty)
                                 Text('Errore push: $pushErrore'),
                               if (emailErrore != null && emailErrore.isNotEmpty)
@@ -565,7 +591,8 @@ class _MessaggioManualeDialog extends StatefulWidget {
   final Map<String, dynamic>? messaggioEsistente;
 
   @override
-  State<_MessaggioManualeDialog> createState() => _MessaggioManualeDialogState();
+  State<_MessaggioManualeDialog> createState() =>
+      _MessaggioManualeDialogState();
 }
 
 /// Stato interno della pagina; coordina rendering e interazioni della UI.
@@ -587,10 +614,11 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
   bool get _modifica => widget.messaggioEsistente != null;
 
   List<String> get _tipiDestinatari {
-    final valori = widget.schema
-          .tabella('notifiche_messaggi')
-          ?.campo('destinatari')
-          ?.valoriScelta ??
+    final valori =
+        widget.schema
+            .tabella('notifiche_messaggi')
+            ?.campo('destinatari')
+            ?.valoriScelta ??
         const <String>[];
     final consentiti = valori
         .where((v) => v != 'anno_accademico' && v != 'relazionale')
@@ -615,7 +643,8 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
 
       final config = _configurazione(esistente['destinatari_configurazione']);
       _riferimentoId =
-          config['evento_id']?.toString() ?? config['house_of_mentore_id']?.toString();
+          config['evento_id']?.toString() ??
+          config['house_of_mentore_id']?.toString();
       final utenti = config['user_ids'];
       if (utenti is List) {
         _utentiManuali.addAll(utenti.map((e) => e.toString()));
@@ -632,14 +661,23 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
 
   Future<void> _caricaAnnoPreparazione() async {
     try {
-      final opzioni = await widget.controller.caricaOpzioniDestinatari('anno_accademico');
-      final preparazione = opzioni.cast<Map<String, dynamic>?>().whereType<Map<String, dynamic>>().firstWhere(
+      final opzioni = await widget.controller.caricaOpzioniDestinatari(
+        'anno_accademico',
+      );
+      final preparazione = opzioni
+          .cast<Map<String, dynamic>?>()
+          .whereType<Map<String, dynamic>>()
+          .firstWhere(
             (r) => r['stato']?.toString() == 'preparazione',
             orElse: () => const <String, dynamic>{},
           );
       final codice = preparazione['codice']?.toString();
       if (!mounted) return;
-      setState(() => _annoPreparazione = (codice == null || codice.isEmpty) ? null : codice);
+      setState(
+        () => _annoPreparazione = (codice == null || codice.isEmpty)
+            ? null
+            : codice,
+      );
     } catch (_) {
       // Etichetta opzionale: non blocca la compilazione del dialog.
     }
@@ -669,7 +707,9 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(_modifica ? 'Modifica notifica programmata' : 'Nuova notifica manuale'),
+      title: Text(
+        _modifica ? 'Modifica notifica programmata' : 'Nuova notifica manuale',
+      ),
       content: SizedBox(
         width: 700,
         child: SingleChildScrollView(
@@ -692,7 +732,9 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
                 ),
               ),
               DropdownButtonFormField<String>(
-                initialValue: _tipiDestinatari.contains(_destinatari) ? _destinatari : null,
+                initialValue: _tipiDestinatari.contains(_destinatari)
+                    ? _destinatari
+                    : null,
                 decoration: const InputDecoration(labelText: 'Destinatari'),
                 items: _tipiDestinatari
                     .map(
@@ -718,7 +760,8 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
                 },
               ),
               if (_caricamentoOpzioni) const LinearProgressIndicator(),
-              if (_destinatari == 'iscritti_evento') _dropdownRiferimento('Evento'),
+              if (_destinatari == 'iscritti_evento')
+                _dropdownRiferimento('Evento'),
               if (_destinatari == 'iscritti_house_of_mentore')
                 _dropdownRiferimento('House of Mentore'),
               if (_destinatari == 'manuale') _selezioneManuale(),
@@ -732,7 +775,9 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Invia email'),
-                subtitle: const Text('L\'email segue la coda giornaliera configurata.'),
+                subtitle: const Text(
+                  'L\'email segue la coda giornaliera configurata.',
+                ),
                 value: _inviaEmail,
                 onChanged: (v) => setState(() => _inviaEmail = v),
               ),
@@ -778,7 +823,9 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
           onPressed: _salvataggio ? null : _salva,
           child: Text(
             _modifica
-                ? (_programmataPer == null ? 'Salva e invia' : 'Salva modifiche')
+                ? (_programmataPer == null
+                      ? 'Salva e invia'
+                      : 'Salva modifiche')
                 : (_programmataPer == null ? 'Crea e invia' : 'Programma'),
           ),
         ),
@@ -872,7 +919,13 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
     );
     if (ora == null) return;
     setState(() {
-      _programmataPer = DateTime(data.year, data.month, data.day, ora.hour, ora.minute);
+      _programmataPer = DateTime(
+        data.year,
+        data.month,
+        data.day,
+        ora.hour,
+        ora.minute,
+      );
     });
   }
 
@@ -881,7 +934,9 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
     final titolo = _titolo.text.trim();
     final messaggio = _messaggio.text.trim();
     if (titolo.isEmpty || messaggio.isEmpty || _destinatari == null) {
-      setState(() => _errore = 'Titolo, messaggio e destinatari sono obbligatori.');
+      setState(
+        () => _errore = 'Titolo, messaggio e destinatari sono obbligatori.',
+      );
       return;
     }
     if ((_destinatari == 'iscritti_evento' ||
@@ -934,9 +989,7 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
         final id = widget.messaggioEsistente!['id']?.toString();
 
         if (id == null || id.isEmpty) {
-          throw StateError(
-            'ID della notifica programmata non disponibile.',
-          );
+          throw StateError('ID della notifica programmata non disponibile.');
         }
 
         messaggioIdEsistente = id;
@@ -953,7 +1006,7 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
         programmato: _programmataPer != null,
       );
 
-        final dettaglioInvio = _programmataPer == null
+      final dettaglioInvio = _programmataPer == null
           ? ' · invio avviato'
           : ' · invio programmato';
 
@@ -1125,7 +1178,10 @@ class _NotificheRegoleBackofficePageState
                               ? Icons.notifications_active_outlined
                               : Icons.notifications_off_outlined,
                         ),
-                        title: Text(r['descrizione']?.toString() ?? r['codice'].toString()),
+                        title: Text(
+                          r['descrizione']?.toString() ??
+                              r['codice'].toString(),
+                        ),
                         subtitle: Text(_descrizioneRegola(r)),
                         trailing: Wrap(
                           spacing: 4,
@@ -1178,10 +1234,7 @@ class _NotificheRegoleBackofficePageState
   }
 
   /// Imposta attiva.
-  Future<void> _impostaAttiva(
-    Map<String, dynamic> regola,
-    bool valore,
-  ) async {
+  Future<void> _impostaAttiva(Map<String, dynamic> regola, bool valore) async {
     final id = regola['id']?.toString();
     if (id == null || id.isEmpty) return;
 
@@ -1209,8 +1262,9 @@ class _NotificheRegoleBackofficePageState
         messaggioGenerico:
             'Impossibile ${valore ? 'attivare' : 'disattivare'} la regola.',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
     }
   }
 
@@ -1232,11 +1286,14 @@ class _NotificheRegoleBackofficePageState
 
   /// Gestisce l’operazione interna “elimina” della pagina.
   Future<void> _elimina(Map<String, dynamic> regola) async {
-    final conferma = await showDialog<bool>(
+    final conferma =
+        await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Elimina regola'),
-            content: Text('Eliminare “${regola['descrizione'] ?? regola['codice']}”?'),
+            content: Text(
+              'Eliminare “${regola['descrizione'] ?? regola['codice']}”?',
+            ),
             actions: <Widget>[
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
@@ -1260,8 +1317,9 @@ class _NotificheRegoleBackofficePageState
         e,
         messaggioGenerico: 'Impossibile eliminare la regola.',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
     }
   }
 }
@@ -1295,17 +1353,14 @@ class _RegolaDialogState extends State<_RegolaDialog> {
   late final TextEditingController _messaggio;
   late bool _attiva;
   String? _tipo;
-  String? _tabella;
+  final String _tabella = _tabellaRegoleMentoraggi;
   String? _campoData;
   String? _destinatari;
   DateTime? _dataProgrammata;
-  Set<String> _campiMonitorati = <String>{};
   final List<_CondizioneRegola> _condizioni = <_CondizioneRegola>[];
-  bool _richiedeAttiva = false;
   bool _soloAnnoCorrente = true;
-  String? _campoRiferimentoDestinatari;
-  String? _tabellaDestinatariRelazionale;
-  String? _campoUserIdDestinatariRelazionale;
+  bool _inviaPush = true;
+  bool _inviaEmail = false;
   bool _salvataggio = false;
   String? _errore;
 
@@ -1314,70 +1369,28 @@ class _RegolaDialogState extends State<_RegolaDialog> {
   CampoDatabase? get _campoDestinatari =>
       widget.schema.tabella('notifiche_regole')?.campo('destinatari');
 
-  List<String> get _tipi => _campoTipo?.valoriScelta ?? const <String>[];
+  List<String> get _tipi => (_campoTipo?.valoriScelta ?? const <String>[])
+      .where(_tipiRegoleMentoraggi.contains)
+      .toList(growable: false);
   List<String> get _destinatariDisponibili =>
-      _campoDestinatari?.valoriScelta ?? const <String>[];
+      (_campoDestinatari?.valoriScelta ?? const <String>[])
+          .where(_destinatariRegoleMentoraggi.contains)
+          .toList(growable: false);
 
-  List<TabellaDatabase> get _tabelle {
-    final result = widget.schema.tabelle
-        .where((t) => t.eTabellaBase != false)
-        .where((t) => !t.nome.startsWith('notifiche_'))
-        .toList();
-    result.sort((a, b) => a.nome.compareTo(b.nome));
-    return result;
-  }
-
-  TabellaDatabase? get _tabellaSelezionata =>
-      _tabella == null ? null : widget.schema.tabella(_tabella!);
+  TabellaDatabase? get _tabellaSelezionata => widget.schema.tabella(_tabella);
 
   List<CampoDatabase> get _campiData => (_tabellaSelezionata?.campi ?? const [])
-      .where((c) => c.tipo == TipoCampoDinamico.data || c.tipo == TipoCampoDinamico.dataOra)
+      .where(
+        (c) =>
+            c.tipo == TipoCampoDinamico.data ||
+            c.tipo == TipoCampoDinamico.dataOra,
+      )
       .toList(growable: false);
 
-  /// Gestisce l’operazione interna “campo id principale” della pagina.
-  String _campoIdPrincipale(TabellaDatabase tabella) {
-    for (final campo in tabella.campi) {
-      if (campo.chiavePrimaria) return campo.nome;
-    }
-    if (tabella.campo('id') != null) return 'id';
-    return tabella.campi.isEmpty ? 'id' : tabella.campi.first.nome;
-  }
-
-  /// Gestisce l’operazione interna “campi di” della pagina.
-  List<CampoDatabase> _campiDi(String? nomeTabella) =>
-      nomeTabella == null
-          ? const <CampoDatabase>[]
-          : (widget.schema.tabella(nomeTabella)?.campi ?? const <CampoDatabase>[]);
-
-  /// Gestisce l’operazione interna “percorso verso” della pagina.
-  List<_PassoRelazione> _percorsoVerso(String? destinazione) {
-    final sorgente = _tabella;
-    if (sorgente == null || destinazione == null || sorgente == destinazione) {
-      return const <_PassoRelazione>[];
-    }
-    return _trovaPercorsoRelazioni(widget.schema, sorgente, destinazione) ??
-        const <_PassoRelazione>[];
-  }
-
-  /// Gestisce l’operazione interna “descrivi percorso” della pagina.
-  String _descriviPercorso(List<_PassoRelazione> percorso) {
-    if (percorso.isEmpty) {
-      return _tabella == null ? 'Nessun percorso' : 'Stessa tabella principale';
-    }
-    return percorso
-        .map((p) => '${p.daTabella}.${p.daCampo} = ${p.aTabella}.${p.aCampo}')
-        .join('  →  ');
-  }
-
-  bool get _richiedeRiferimentoDestinatari => const <String>{
-        'iscritti_evento',
-        'iscritti_house_of_mentore',
-        'mentor',
-        'senior',
-        'mentee',
-        'mentor_senior',
-        'mentor_senior_mentee',
-      }.contains(_destinatari);
+  List<CampoDatabase> get _campiVisibili =>
+      (_tabellaSelezionata?.campi ?? const <CampoDatabase>[])
+          .where((campo) => !campo.nascosto)
+          .toList(growable: false);
 
   /// Inizializza lo stato della pagina e avvia le operazioni iniziali necessarie.
   @override
@@ -1385,47 +1398,39 @@ class _RegolaDialogState extends State<_RegolaDialog> {
     super.initState();
     final r = widget.regola;
     _codice = TextEditingController(text: r?['codice']?.toString() ?? '');
-    _descrizione = TextEditingController(text: r?['descrizione']?.toString() ?? '');
-    _offset = TextEditingController(text: (r?['offset_giorni'] ?? 0).toString());
-    _titolo = TextEditingController(text: r?['titolo_template']?.toString() ?? '');
-    _messaggio = TextEditingController(text: r?['messaggio_template']?.toString() ?? '');
+    _descrizione = TextEditingController(
+      text: r?['descrizione']?.toString() ?? '',
+    );
+    _offset = TextEditingController(
+      text: (r?['offset_giorni'] ?? 0).toString(),
+    );
+    _titolo = TextEditingController(
+      text: r?['titolo_template']?.toString() ?? '',
+    );
+    _messaggio = TextEditingController(
+      text: r?['messaggio_template']?.toString() ?? '',
+    );
     _attiva = r?['attiva'] != false;
     _tipo = r?['tipo_attivazione']?.toString();
-    _tabella = r?['tabella']?.toString();
     _campoData = r?['campo_data']?.toString();
     _destinatari = r?['destinatari']?.toString();
-    _dataProgrammata = DateTime.tryParse(r?['data_programmata']?.toString() ?? '')?.toLocal();
+    _inviaPush = r?['invia_push'] != false;
+    _inviaEmail = r?['invia_email'] == true;
+    _dataProgrammata = DateTime.tryParse(
+      r?['data_programmata']?.toString() ?? '',
+    )?.toLocal();
     final config = r?['configurazione'];
     if (config is Map) {
-      if (config['campi_monitorati'] is List) {
-        _campiMonitorati = (config['campi_monitorati'] as List)
-            .map((e) => e.toString())
-            .toSet();
-      }
-      _richiedeAttiva = config['richiede_attiva'] == true;
       _soloAnnoCorrente = config['solo_anno_corrente'] != false;
-      _campoRiferimentoDestinatari =
-          config['campo_riferimento_destinatari']?.toString();
-      final destinatariRelazionali = config['destinatari_relazionali'];
-      if (destinatariRelazionali is Map) {
-        _tabellaDestinatariRelazionale =
-            destinatariRelazionali['tabella']?.toString();
-        _campoUserIdDestinatariRelazionale =
-            destinatariRelazionali['campo_user_id']?.toString();
-      }
       if (config['condizioni'] is List) {
         for (final raw in config['condizioni'] as List) {
           if (raw is Map) {
             _condizioni.add(
               _CondizioneRegola(
-                tabella: raw['tabella']?.toString() ?? _tabella,
+                tabella: _tabella,
                 campo: raw['campo']?.toString(),
                 operatore: raw['operatore']?.toString() ?? 'eq',
                 valore: raw['valore']?.toString(),
-                percorso: (raw['percorso'] as List<dynamic>? ?? const [])
-                    .whereType<Map>()
-                    .map((e) => _PassoRelazione.fromJson(Map<String, dynamic>.from(e)))
-                    .toList(growable: false),
               ),
             );
           }
@@ -1450,7 +1455,6 @@ class _RegolaDialogState extends State<_RegolaDialog> {
   Widget build(BuildContext context) {
     final programmata = _tipo == 'programmata';
     final temporale = _tipo == 'data';
-    final update = _tipo == 'update';
 
     return AlertDialog(
       title: Text(widget.regola == null ? 'Nuova regola' : 'Modifica regola'),
@@ -1476,7 +1480,9 @@ class _RegolaDialogState extends State<_RegolaDialog> {
               ),
               DropdownButtonFormField<String>(
                 initialValue: _tipi.contains(_tipo) ? _tipo : null,
-                decoration: const InputDecoration(labelText: 'Tipo attivazione'),
+                decoration: const InputDecoration(
+                  labelText: 'Tipo attivazione',
+                ),
                 items: _tipi
                     .map(
                       (v) => DropdownMenuItem(
@@ -1490,61 +1496,52 @@ class _RegolaDialogState extends State<_RegolaDialog> {
                   if (v != 'data') _campoData = null;
                 }),
               ),
-              if (!programmata) ...<Widget>[
-                DropdownButtonFormField<String>(
-                  initialValue: _tabelle.any((t) => t.nome == _tabella) ? _tabella : null,
-                  decoration: const InputDecoration(labelText: 'Tabella'),
-                  items: _tabelle
-                      .map((t) => DropdownMenuItem(value: t.nome, child: Text(t.nome)))
-                      .toList(),
-                  onChanged: (v) => setState(() {
-                    _tabella = v;
-                    _campoData = null;
-                    _campiMonitorati.clear();
-                    _condizioni.clear();
-                    _campoRiferimentoDestinatari = null;
-                    _tabellaDestinatariRelazionale = null;
-                    _campoUserIdDestinatariRelazionale = null;
-                  }),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.view_list_outlined),
+                title: const Text('Dati dei mentoraggi'),
+                subtitle: Text(
+                  _tabellaSelezionata == null
+                      ? 'La vista $_tabella non è disponibile: applica prima lo script SQL 33.'
+                      : 'Ogni regola viene valutata separatamente per ciascun insegnamento.',
                 ),
-              ],
+              ),
               if (temporale) ...<Widget>[
                 DropdownButtonFormField<String>(
-                  initialValue: _campiData.any((c) => c.nome == _campoData) ? _campoData : null,
+                  initialValue: _campiData.any((c) => c.nome == _campoData)
+                      ? _campoData
+                      : null,
                   decoration: const InputDecoration(labelText: 'Campo data'),
                   items: _campiData
-                      .map((c) => DropdownMenuItem(value: c.nome, child: Text(c.etichetta)))
+                      .map(
+                        (c) => DropdownMenuItem(
+                          value: c.nome,
+                          child: Text(c.etichetta),
+                        ),
+                      )
                       .toList(),
                   onChanged: (v) => setState(() => _campoData = v),
                 ),
                 TextField(
                   controller: _offset,
-                  keyboardType: const TextInputType.numberWithOptions(signed: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    signed: true,
+                  ),
                   decoration: const InputDecoration(
                     labelText: 'Offset giorni',
-                    helperText: 'Valore negativo = prima; positivo = dopo; 0 = stesso giorno.',
+                    helperText:
+                        'Valore negativo = prima; positivo = dopo; 0 = stesso giorno.',
                   ),
                 ),
               ],
               if (programmata) _selettoreDataProgrammata(),
-              if (update && _tabellaSelezionata != null) _selettoreCampiMonitorati(),
-              if (!programmata && _tabellaSelezionata != null) ...<Widget>[
-                if ((_tabellaSelezionata?.campo('attiva')) != null &&
-                    (_tipo == 'insert' || _tipo == 'update'))
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Richiedi record attivo'),
-                    subtitle: const Text('La regola scatta solo se il campo attiva è true.'),
-                    value: _richiedeAttiva,
-                    onChanged: (v) => setState(() => _richiedeAttiva = v),
-                  ),
-                if (temporale)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Solo anno accademico corrente'),
-                    value: _soloAnnoCorrente,
-                    onChanged: (v) => setState(() => _soloAnnoCorrente = v),
-                  ),
+              if (_tabellaSelezionata != null) ...<Widget>[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Solo anno accademico corrente'),
+                  value: _soloAnnoCorrente,
+                  onChanged: (v) => setState(() => _soloAnnoCorrente = v),
+                ),
                 _selettoreCondizioni(),
               ],
               DropdownButtonFormField<String>(
@@ -1560,45 +1557,27 @@ class _RegolaDialogState extends State<_RegolaDialog> {
                       ),
                     )
                     .toList(),
-                onChanged: (v) => setState(() {
-                  _destinatari = v;
-                  if (v != 'relazionale') {
-                    _tabellaDestinatariRelazionale = null;
-                    _campoUserIdDestinatariRelazionale = null;
-                  }
-                }),
+                onChanged: (v) => setState(() => _destinatari = v),
               ),
-              if (_destinatari == 'relazionale' && _tabellaSelezionata != null)
-                _selettoreDestinatariRelazionali(),
-              if (_richiedeRiferimentoDestinatari && _tabellaSelezionata != null)
-                DropdownButtonFormField<String>(
-                  initialValue: (_tabellaSelezionata?.campi ?? const <CampoDatabase>[])
-                          .any((c) => c.nome == _campoRiferimentoDestinatari)
-                      ? _campoRiferimentoDestinatari
-                      : ((_tabellaSelezionata?.campo('id')) != null ? 'id' : null),
-                  decoration: const InputDecoration(
-                    labelText: 'Campo riferimento destinatari',
-                    helperText: 'Campo che contiene l’ID di evento, House of Mentore o mentoraggio.',
-                  ),
-                  items: (_tabellaSelezionata?.campi ?? const <CampoDatabase>[])
-                      .map((c) => DropdownMenuItem(value: c.nome, child: Text(c.etichetta)))
-                      .toList(growable: false),
-                  onChanged: (v) => setState(() => _campoRiferimentoDestinatari = v),
-                ),
-              TextField(
-                controller: _titolo,
-                decoration: const InputDecoration(labelText: 'Titolo template'),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Notifica push'),
+                value: _inviaPush,
+                onChanged: (v) => setState(() => _inviaPush = v),
               ),
-              TextField(
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Email'),
+                value: _inviaEmail,
+                onChanged: (v) => setState(() => _inviaEmail = v),
+              ),
+              _campoTemplate(controller: _titolo, etichetta: 'Titolo template'),
+              _campoTemplate(
                 controller: _messaggio,
-                minLines: 4,
-                maxLines: null,
-                keyboardType: TextInputType.multiline,
-                decoration: const InputDecoration(
-                  labelText: 'Messaggio template',
-                  helperText:
-                      'Email HTML base: <b> </b>, <i> </i>, <u> </u>, <small> </small>, <big> </big>, <br>, <p> </p>, <ul> </ul>, <ol> </ol>, <li> </li>.',
-                ),
+                etichetta: 'Messaggio template',
+                multilinea: true,
+                testoAiuto:
+                    'Puoi usare i campi della vista e HTML base: <b>, <i>, <u>, <br>, <p>, <ul>, <ol>, <li>.',
               ),
               if (_errore != null)
                 Padding(
@@ -1619,37 +1598,6 @@ class _RegolaDialogState extends State<_RegolaDialog> {
           child: const Text('Salva'),
         ),
       ],
-    );
-  }
-
-  /// Gestisce l’operazione interna “selettore campi monitorati” della pagina.
-  Widget _selettoreCampiMonitorati() {
-    final campi = _tabellaSelezionata!.campi;
-    return ExpansionTile(
-      tilePadding: EdgeInsets.zero,
-      title: const Text('Campi monitorati'),
-      subtitle: Text(
-        _campiMonitorati.isEmpty
-            ? 'Qualsiasi modifica'
-            : _campiMonitorati.join(', '),
-      ),
-      children: campi
-          .map(
-            (c) => CheckboxListTile(
-              dense: true,
-              title: Text(c.etichetta),
-              subtitle: Text(c.nome),
-              value: _campiMonitorati.contains(c.nome),
-              onChanged: (v) => setState(() {
-                if (v == true) {
-                  _campiMonitorati.add(c.nome);
-                } else {
-                  _campiMonitorati.remove(c.nome);
-                }
-              }),
-            ),
-          )
-          .toList(growable: false),
     );
   }
 
@@ -1677,10 +1625,6 @@ class _RegolaDialogState extends State<_RegolaDialog> {
           Builder(
             builder: (context) {
               final condizione = _condizioni[i];
-              final tabellaCondizione = condizione.tabella ?? _tabella;
-              final campi = _campiDi(tabellaCondizione);
-              final percorso = _percorsoVerso(tabellaCondizione);
-              final raggiungibile = tabellaCondizione == _tabella || percorso.isNotEmpty;
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: Padding(
@@ -1691,80 +1635,76 @@ class _RegolaDialogState extends State<_RegolaDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Expanded(
-                            flex: 3,
                             child: DropdownButtonFormField<String>(
-                              initialValue: _tabelle.any((t) => t.nome == tabellaCondizione)
-                                  ? tabellaCondizione
-                                  : null,
-                              decoration: const InputDecoration(labelText: 'Tabella condizione'),
-                              items: _tabelle
-                                  .map((t) => DropdownMenuItem(value: t.nome, child: Text(t.nome)))
-                                  .toList(growable: false),
-                              onChanged: (v) => setState(() {
-                                condizione.tabella = v;
-                                condizione.campo = null;
-                                condizione.percorso = _percorsoVerso(v);
-                              }),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            flex: 3,
-                            child: DropdownButtonFormField<String>(
-                              initialValue: campi.any((c) => c.nome == condizione.campo)
+                              initialValue:
+                                  _campiVisibili.any(
+                                    (c) => c.nome == condizione.campo,
+                                  )
                                   ? condizione.campo
                                   : null,
-                              decoration: const InputDecoration(labelText: 'Campo'),
-                              items: campi
-                                  .map((c) => DropdownMenuItem(value: c.nome, child: Text(c.etichetta)))
+                              decoration: const InputDecoration(
+                                labelText: 'Campo',
+                              ),
+                              items: _campiVisibili
+                                  .map(
+                                    (c) => DropdownMenuItem(
+                                      value: c.nome,
+                                      child: Text(c.etichetta),
+                                    ),
+                                  )
                                   .toList(growable: false),
-                              onChanged: raggiungibile
-                                  ? (v) => setState(() => condizione.campo = v)
-                                  : null,
+                              onChanged: (v) =>
+                                  setState(() => condizione.campo = v),
                             ),
                           ),
                           IconButton(
                             tooltip: 'Rimuovi condizione',
-                            onPressed: () => setState(() => _condizioni.removeAt(i)),
+                            onPressed: () =>
+                                setState(() => _condizioni.removeAt(i)),
                             icon: const Icon(Icons.remove_circle_outline),
                           ),
                         ],
                       ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 6, bottom: 8),
-                          child: Text(
-                            raggiungibile
-                                ? 'Relazione: ${_descriviPercorso(percorso)}'
-                                : 'Nessuna relazione FK trovata tra ${_tabella ?? '-'} e ${tabellaCondizione ?? '-'}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: 8),
                       Row(
                         children: <Widget>[
                           Expanded(
                             flex: 2,
                             child: DropdownButtonFormField<String>(
-                              initialValue: operatori.contains(condizione.operatore)
+                              initialValue:
+                                  operatori.contains(condizione.operatore)
                                   ? condizione.operatore
                                   : 'eq',
-                              decoration: const InputDecoration(labelText: 'Operatore'),
+                              decoration: const InputDecoration(
+                                labelText: 'Operatore',
+                              ),
                               items: operatori
-                                  .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                                  .map(
+                                    (v) => DropdownMenuItem(
+                                      value: v,
+                                      child: Text(v),
+                                    ),
+                                  )
                                   .toList(growable: false),
-                              onChanged: (v) => setState(() => condizione.operatore = v ?? 'eq'),
+                              onChanged: (v) => setState(
+                                () => condizione.operatore = v ?? 'eq',
+                              ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          if (!(const <String>{'is_null', 'not_null', 'true', 'false'})
-                              .contains(condizione.operatore))
+                          if (!(const <String>{
+                            'is_null',
+                            'not_null',
+                            'true',
+                            'false',
+                          }).contains(condizione.operatore))
                             Expanded(
                               flex: 3,
                               child: TextFormField(
                                 initialValue: condizione.valore,
-                                decoration: const InputDecoration(labelText: 'Valore'),
+                                decoration: const InputDecoration(
+                                  labelText: 'Valore',
+                                ),
                                 onChanged: (v) => condizione.valore = v,
                               ),
                             ),
@@ -1785,11 +1725,10 @@ class _RegolaDialogState extends State<_RegolaDialog> {
                     _condizioni.add(
                       _CondizioneRegola(
                         tabella: _tabella,
-                        campo: _tabellaSelezionata!.campi.isEmpty
+                        campo: _campiVisibili.isEmpty
                             ? null
-                            : _tabellaSelezionata!.campi.first.nome,
+                            : _campiVisibili.first.nome,
                         operatore: 'eq',
-                        percorso: const <_PassoRelazione>[],
                       ),
                     );
                   }),
@@ -1801,60 +1740,68 @@ class _RegolaDialogState extends State<_RegolaDialog> {
     );
   }
 
-  /// Gestisce l’operazione interna “selettore destinatari relazionali” della pagina.
-  Widget _selettoreDestinatariRelazionali() {
-    final campi = _campiDi(_tabellaDestinatariRelazionale);
-    final percorso = _percorsoVerso(_tabellaDestinatariRelazionale);
-    final raggiungibile = _tabellaDestinatariRelazionale == _tabella || percorso.isNotEmpty;
-
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text('Destinatari da tabella collegata', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _tabelle.any((t) => t.nome == _tabellaDestinatariRelazionale)
-                  ? _tabellaDestinatariRelazionale
-                  : null,
-              decoration: const InputDecoration(labelText: 'Tabella destinatari'),
-              items: _tabelle
-                  .map((t) => DropdownMenuItem(value: t.nome, child: Text(t.nome)))
-                  .toList(growable: false),
-              onChanged: (v) => setState(() {
-                _tabellaDestinatariRelazionale = v;
-                _campoUserIdDestinatariRelazionale = null;
-              }),
+  Widget _campoTemplate({
+    required TextEditingController controller,
+    required String etichetta,
+    bool multilinea = false,
+    String? testoAiuto,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(
+          child: TextField(
+            controller: controller,
+            minLines: multilinea ? 5 : 1,
+            maxLines: multilinea ? null : 1,
+            keyboardType: multilinea
+                ? TextInputType.multiline
+                : TextInputType.text,
+            decoration: InputDecoration(
+              labelText: etichetta,
+              helperText: testoAiuto,
             ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: campi.any((c) => c.nome == _campoUserIdDestinatariRelazionale)
-                  ? _campoUserIdDestinatariRelazionale
-                  : null,
-              decoration: const InputDecoration(
-                labelText: 'Campo user_id destinatario',
-                helperText: 'Il valore del campo deve corrispondere allo user_id dell’anagrafica.',
-              ),
-              items: campi
-                  .map((c) => DropdownMenuItem(value: c.nome, child: Text('${c.etichetta} (${c.nome})')))
-                  .toList(growable: false),
-              onChanged: raggiungibile
-                  ? (v) => setState(() => _campoUserIdDestinatariRelazionale = v)
-                  : null,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              raggiungibile
-                  ? 'Percorso: ${_descriviPercorso(percorso)}'
-                  : 'Nessun percorso FK trovato tra ${_tabella ?? '-'} e ${_tabellaDestinatariRelazionale ?? '-'}.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: PopupMenuButton<String>(
+            tooltip: 'Inserisci campo',
+            icon: const Icon(Icons.data_object),
+            onSelected: (campo) => _inserisciPlaceholder(controller, campo),
+            itemBuilder: (context) => _campiVisibili
+                .map(
+                  (campo) => PopupMenuItem<String>(
+                    value: campo.nome,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(campo.etichetta),
+                        Text(
+                          '{{${campo.nome}}}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+                .toList(growable: false),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _inserisciPlaceholder(TextEditingController controller, String campo) {
+    final placeholder = '{{$campo}}';
+    final selezione = controller.selection;
+    final inizio = selezione.isValid ? selezione.start : controller.text.length;
+    final fine = selezione.isValid ? selezione.end : controller.text.length;
+    final testo = controller.text.replaceRange(inizio, fine, placeholder);
+    controller.value = TextEditingValue(
+      text: testo,
+      selection: TextSelection.collapsed(offset: inizio + placeholder.length),
     );
   }
 
@@ -1881,11 +1828,19 @@ class _RegolaDialogState extends State<_RegolaDialog> {
           if (data == null || !mounted) return;
           final ora = await showTimePicker(
             context: context,
-            initialTime: TimeOfDay.fromDateTime(_dataProgrammata ?? DateTime.now()),
+            initialTime: TimeOfDay.fromDateTime(
+              _dataProgrammata ?? DateTime.now(),
+            ),
           );
           if (ora == null) return;
           setState(() {
-            _dataProgrammata = DateTime(data.year, data.month, data.day, ora.hour, ora.minute);
+            _dataProgrammata = DateTime(
+              data.year,
+              data.month,
+              data.day,
+              ora.hour,
+              ora.minute,
+            );
           });
         },
       ),
@@ -1898,13 +1853,20 @@ class _RegolaDialogState extends State<_RegolaDialog> {
     final descrizione = _descrizione.text.trim();
     final titolo = _titolo.text.trim();
     final messaggio = _messaggio.text.trim();
-    if (codice.isEmpty || descrizione.isEmpty || _tipo == null ||
-        _destinatari == null || titolo.isEmpty || messaggio.isEmpty) {
+    if (codice.isEmpty ||
+        descrizione.isEmpty ||
+        _tipo == null ||
+        _destinatari == null ||
+        titolo.isEmpty ||
+        messaggio.isEmpty) {
       setState(() => _errore = 'Compila tutti i campi obbligatori.');
       return;
     }
-    if (_tipo != 'programmata' && _tabella == null) {
-      setState(() => _errore = 'Seleziona una tabella.');
+    if (_tabellaSelezionata == null) {
+      setState(
+        () => _errore =
+            'La vista $_tabella non è disponibile. Applica lo script SQL 33 e ricarica la pagina.',
+      );
       return;
     }
     if (_tipo == 'data' && _campoData == null) {
@@ -1915,64 +1877,38 @@ class _RegolaDialogState extends State<_RegolaDialog> {
       setState(() => _errore = 'Seleziona data e ora programmate.');
       return;
     }
+    if (!_inviaPush && !_inviaEmail) {
+      setState(
+        () => _errore = 'Seleziona almeno un canale: push oppure email.',
+      );
+      return;
+    }
     for (final condizione in _condizioni) {
-      final tabellaCondizione = condizione.tabella ?? _tabella;
-      if (tabellaCondizione == null || condizione.campo == null) {
+      if (condizione.campo == null) {
         setState(() => _errore = 'Completa tutte le condizioni opzionali.');
         return;
       }
-      final percorso = _percorsoVerso(tabellaCondizione);
-      if (tabellaCondizione != _tabella && percorso.isEmpty) {
-        setState(() => _errore = 'La tabella $tabellaCondizione non è collegata alla tabella principale $_tabella.');
-        return;
-      }
-      condizione.percorso = percorso;
-    }
-    if (_destinatari == 'relazionale') {
-      if (_tabellaDestinatariRelazionale == null ||
-          _campoUserIdDestinatariRelazionale == null) {
-        setState(() => _errore = 'Configura tabella e campo dei destinatari relazionali.');
-        return;
-      }
-      final percorso = _percorsoVerso(_tabellaDestinatariRelazionale);
-      if (_tabellaDestinatariRelazionale != _tabella && percorso.isEmpty) {
-        setState(() => _errore = 'La tabella destinatari non è collegata alla tabella principale.');
-        return;
-      }
+      condizione.tabella = _tabella;
     }
 
-    final config = <String, dynamic>{};
-    if (_campiMonitorati.isNotEmpty) {
-      config['campi_monitorati'] = _campiMonitorati.toList()..sort();
-    }
-    if (_richiedeAttiva) config['richiede_attiva'] = true;
-    if (_tipo == 'data') config['solo_anno_corrente'] = _soloAnnoCorrente;
-    if (_tabellaSelezionata != null) {
-      config['tabella_principale'] = _tabellaSelezionata!.nome;
-      config['campo_id_principale'] = _campoIdPrincipale(_tabellaSelezionata!);
-    }
-    if (_richiedeRiferimentoDestinatari &&
-        _campoRiferimentoDestinatari != null) {
-      config['campo_riferimento_destinatari'] = _campoRiferimentoDestinatari;
-    }
-    if (_destinatari == 'relazionale') {
-      final percorso = _percorsoVerso(_tabellaDestinatariRelazionale);
-      config['destinatari_relazionali'] = <String, dynamic>{
-        'tabella': _tabellaDestinatariRelazionale,
-        'campo_user_id': _campoUserIdDestinatariRelazionale,
-        'percorso': percorso.map((p) => p.toJson()).toList(growable: false),
-      };
-    }
+    final config = <String, dynamic>{
+      'solo_anno_corrente': _soloAnnoCorrente,
+      'tabella_principale': _tabella,
+      'campo_id_principale': 'id',
+      'campo_riferimento_destinatari': 'mentoraggio_id',
+    };
     if (_condizioni.isNotEmpty) {
       config['condizioni'] = _condizioni
           .where((c) => c.campo != null && c.tabella != null)
-          .map((c) => <String, dynamic>{
-                'tabella': c.tabella,
-                'campo': c.campo,
-                'operatore': c.operatore,
-                'percorso': c.percorso.map((p) => p.toJson()).toList(growable: false),
-                if (c.valore != null && c.valore!.isNotEmpty) 'valore': c.valore,
-              })
+          .map(
+            (c) => <String, dynamic>{
+              'tabella': c.tabella,
+              'campo': c.campo,
+              'operatore': c.operatore,
+              'percorso': const <Map<String, dynamic>>[],
+              if (c.valore != null && c.valore!.isNotEmpty) 'valore': c.valore,
+            },
+          )
           .toList(growable: false);
     }
 
@@ -1981,13 +1917,24 @@ class _RegolaDialogState extends State<_RegolaDialog> {
       'descrizione': descrizione,
       'attiva': _attiva,
       'tipo_attivazione': _tipo,
-      'tabella': _tipo == 'programmata' ? null : _tabella,
+      'tabella': _tabella,
       'campo_data': _tipo == 'data' ? _campoData : null,
-      'offset_giorni': _tipo == 'data' ? (int.tryParse(_offset.text.trim()) ?? 0) : 0,
+      'offset_giorni': _tipo == 'data'
+          ? (int.tryParse(_offset.text.trim()) ?? 0)
+          : 0,
       'destinatari': _destinatari,
       'configurazione': jsonDecode(jsonEncode(config)),
       'titolo_template': titolo,
       'messaggio_template': messaggio,
+      'invia_push': _inviaPush,
+      'invia_email': _inviaEmail,
+      'tipo_evento_utente': _tipo == 'programmata'
+          ? 'programmata'
+          : ((int.tryParse(_offset.text.trim()) ?? 0) < 0
+                ? 'reminder_prima_data'
+                : (int.tryParse(_offset.text.trim()) ?? 0) == 0
+                ? 'reminder_giorno_data'
+                : 'reminder_dopo_data'),
     };
 
     final tabellaRegole = widget.schema.tabella('notifiche_regole');
@@ -2018,9 +1965,7 @@ class _RegolaDialogState extends State<_RegolaDialog> {
       if (mounted) setState(() => _salvataggio = false);
     }
   }
-
 }
-
 
 /// Modello o componente interno “CondizioneRegola” usato esclusivamente da questo file.
 class _CondizioneRegola {
@@ -2029,98 +1974,10 @@ class _CondizioneRegola {
     this.campo,
     this.operatore = 'eq',
     this.valore,
-    this.percorso = const <_PassoRelazione>[],
   });
 
   String? tabella;
   String? campo;
   String operatore;
   String? valore;
-  List<_PassoRelazione> percorso;
-}
-
-/// Modello o componente interno “PassoRelazione” usato esclusivamente da questo file.
-class _PassoRelazione {
-  const _PassoRelazione({
-    required this.daTabella,
-    required this.daCampo,
-    required this.aTabella,
-    required this.aCampo,
-  });
-
-  final String daTabella;
-  final String daCampo;
-  final String aTabella;
-  final String aCampo;
-
-  /// Gestisce l’operazione `toJson` specifica di questa pagina.
-  Map<String, dynamic> toJson() => <String, dynamic>{
-        'da_tabella': daTabella,
-        'da_campo': daCampo,
-        'a_tabella': aTabella,
-        'a_campo': aCampo,
-      };
-
-  factory _PassoRelazione.fromJson(Map<String, dynamic> json) =>
-      _PassoRelazione(
-        daTabella: json['da_tabella']?.toString() ?? '',
-        daCampo: json['da_campo']?.toString() ?? '',
-        aTabella: json['a_tabella']?.toString() ?? '',
-        aCampo: json['a_campo']?.toString() ?? '',
-      );
-}
-
-List<_PassoRelazione>? _trovaPercorsoRelazioni(
-  SchemaDatabase schema,
-  String sorgente,
-  String destinazione,
-) {
-  if (sorgente == destinazione) return const <_PassoRelazione>[];
-
-  final adiacenze = <String, List<_PassoRelazione>>{};
-  /// Aggiunge l’operazione `aggiungi` mantenendo separata la logica dalla UI.
-  void aggiungi(_PassoRelazione passo) {
-    adiacenze.putIfAbsent(passo.daTabella, () => <_PassoRelazione>[]).add(passo);
-  }
-
-  for (final tabella in schema.tabelle) {
-    for (final campo in tabella.campi) {
-      final relazione = campo.relazione;
-      if (relazione == null) continue;
-      aggiungi(
-        _PassoRelazione(
-          daTabella: tabella.nome,
-          daCampo: campo.nome,
-          aTabella: relazione.tabella,
-          aCampo: relazione.colonna,
-        ),
-      );
-      aggiungi(
-        _PassoRelazione(
-          daTabella: relazione.tabella,
-          daCampo: relazione.colonna,
-          aTabella: tabella.nome,
-          aCampo: campo.nome,
-        ),
-      );
-    }
-  }
-
-  final coda = <({String tabella, List<_PassoRelazione> percorso})>[
-    (tabella: sorgente, percorso: const <_PassoRelazione>[]),
-  ];
-  final visitate = <String>{sorgente};
-
-  while (coda.isNotEmpty) {
-    final corrente = coda.removeAt(0);
-    for (final passo in adiacenze[corrente.tabella] ?? const <_PassoRelazione>[]) {
-      if (visitate.contains(passo.aTabella)) continue;
-      final nuovoPercorso = <_PassoRelazione>[...corrente.percorso, passo];
-      if (passo.aTabella == destinazione) return nuovoPercorso;
-      visitate.add(passo.aTabella);
-      coda.add((tabella: passo.aTabella, percorso: nuovoPercorso));
-    }
-  }
-
-  return null;
 }

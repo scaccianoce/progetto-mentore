@@ -18,7 +18,13 @@ class NotificheBackofficeController {
   final NotificheRepository repository;
 
   /// Carica lo schema usato dai dialog di configurazione.
-  Future<SchemaDatabase> caricaSchemaDatabase() => SchemaDatabase.carica(database: DatabaseRepository());
+  ///
+  /// Il ricaricamento evita di mantenere in cache una versione precedente
+  /// dello schema che non contenga ancora `vista_mentoraggi`.
+  Future<SchemaDatabase> caricaSchemaDatabase() => SchemaDatabase.carica(
+        database: DatabaseRepository(),
+        forzaAggiornamento: true,
+      );
 
   /// Carica i messaggi mostrati nella scheda "Messaggi".
   Future<List<Map<String, dynamic>>> caricaMessaggi() => repository.messaggi();
