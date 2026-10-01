@@ -1577,7 +1577,7 @@ class _RegolaDialogState extends State<_RegolaDialog> {
                 etichetta: 'Messaggio template',
                 multilinea: true,
                 testoAiuto:
-                    'Puoi usare i campi della vista e HTML base: <b>, <i>, <u>, <br>, <p>, <ul>, <ol>, <li>.',
+                    'HTML base e link: <b>, <i>, <u>, <br>, <p>, <ul>, <ol>, <li>, <a href="https://...">testo</a>.',
               ),
               if (_errore != null)
                 Padding(

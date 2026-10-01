@@ -59,7 +59,18 @@ const TAG_HTML_CONSENTITI = new Set([
   'ul',
   'ol',
   'li',
+  'a',
 ])
+
+function sanitizeLinkHref(value: string): string | null {
+  try {
+    const url = new URL(value.trim())
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+    return url.toString()
+  } catch (_) {
+    return null
+  }
+}
 
 function sanitizeRichTextHtml(input: string): string {
   const source = input.replaceAll('\r\n', '\n')
@@ -77,7 +88,22 @@ function sanitizeRichTextHtml(input: string): string {
       const tag = match[2].toLowerCase()
       if (!TAG_HTML_CONSENTITI.has(tag)) continue
 
-      if (tag === 'br') {
+      if (tag === 'a') {
+        if (chiusura) {
+          out.push('</a>')
+          continue
+        }
+
+        const hrefMatch = token.match(
+          /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i,
+        )
+        const href = sanitizeLinkHref(hrefMatch?.[1] ?? hrefMatch?.[2] ?? '')
+        if (href == null) continue
+
+        out.push(
+          `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">`,
+        )
+      } else if (tag === 'br') {
         out.push('<br>')
       } else {
         out.push(chiusura ? `</${tag}>` : `<${tag}>`)
@@ -104,6 +130,10 @@ function decodeHtmlEntities(value: string): string {
 
 function richTextToPlainText(html: string): string {
   const withBreaks = html
+    .replaceAll(
+      /<a\s+[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gis,
+      '$2 ($1)',
+    )
     .replaceAll(/<\s*br\s*\/?>/gi, '\n')
     .replaceAll(/<\s*\/p\s*>/gi, '\n\n')
     .replaceAll(/<\s*p\s*>/gi, '')

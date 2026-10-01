@@ -39,4 +39,15 @@ void main() {
     expect(dart, contains("'campo_riferimento_destinatari': 'mentoraggio_id'"));
     expect(dart, contains("tooltip: 'Inserisci campo'"));
   });
+
+  test('le email consentono link http e https sanificati', () {
+    final funzione = File(
+      'supabase/edge-functions/notifiche-invia/index.ts',
+    ).readAsStringSync();
+
+    expect(funzione, contains("'a',"));
+    expect(funzione, contains("url.protocol !== 'https:'"));
+    expect(funzione, contains('rel="noopener noreferrer"'));
+    expect(funzione, contains(r"'$2 ($1)'"));
+  });
 }
