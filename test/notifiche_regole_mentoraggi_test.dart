@@ -42,12 +42,22 @@ void main() {
 
   test('le email consentono link http e https sanificati', () {
     final funzione = File(
-      'supabase/edge-functions/notifiche-invia/index.ts',
+      'supabase/edge-functions/notifiche/index.ts',
     ).readAsStringSync();
 
     expect(funzione, contains("'a',"));
     expect(funzione, contains("url.protocol !== 'https:'"));
     expect(funzione, contains('rel="noopener noreferrer"'));
     expect(funzione, contains(r"'$2 ($1)'"));
+  });
+
+  test('il backoffice invoca il nuovo orchestratore notifiche', () {
+    final repository = File(
+      'lib/dati/repository_notifiche.dart',
+    ).readAsStringSync();
+
+    expect(repository, contains("'notifiche'"));
+    expect(repository, isNot(contains("'notifiche-invia'")));
+    expect(repository, contains("'messaggio_id': messaggioId"));
   });
 }

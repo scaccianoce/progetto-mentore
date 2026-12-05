@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -82,7 +85,8 @@ class _PartecipantiBackofficePageState
                     ),
                     if (controller.soloOwner)
                       OutlinedButton.icon(
-                        onPressed: controller.caricamento
+                        onPressed: controller.caricamento ||
+                                controller.salvataggio
                             ? null
                             : () => _importaPartecipanti(context),
                         icon: const Icon(Icons.upload_file_outlined),
@@ -226,70 +230,112 @@ class _PartecipantiBackofficePageState
     _mostraErrore(context, errore);
   }
 
-  /// Gestisce l’operazione interna “importa partecipanti” della pagina.
-  Future<void> _importaPartecipanti(
-  BuildContext context,
-  ) async {
-    final anno = '2026-27';
+  /// Carica un file di partecipanti e lo invia alla Edge Function dedicata.
+  Future<void> _importaPartecipanti(BuildContext context) async {
+    final anni = controller.anni
+        .map((riga) => riga['codice']?.toString())
+        .whereType<String>()
+        .where((codice) => codice.isNotEmpty)
+        .toSet()
+        .toList();
 
-    final conferma =
-        await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text(
-          'Importa partecipanti',
-        ),
-        content: Text(
-          'Verranno importate tutte le righe '
-          'non ancora elaborate presenti in '
-          'import_partecipanti e associate '
-          'all’anno accademico $anno.\n\n'
-          'Continuare?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(
-              context,
-              false,
-            ),
-            child: const Text(
-              'Annulla',
-            ),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(
-              context,
-              true,
-            ),
-            child: const Text(
-              'Importa',
-            ),
-          ),
-        ],
-      ),
-    );
+    if (anni.isEmpty) {
+      _mostraErrore(
+        context,
+        'Non risultano anni accademici disponibili.',
+      );
+      return;
+    }
 
-    if (conferma != true) return;
-
-    final errore =
-        await controller
-            .importaPartecipanti(
-      anno,
-    );
-
+    PlatformFile? risultatoFile;
+    try {
+      risultatoFile = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['csv', 'xls', 'xlsx'],
+      );
+    } catch (e) {
+      _mostraErrore(context, 'Impossibile selezionare il file: $e');
+      return;
+    }
+    if (risultatoFile == null) return;
+    final file = risultatoFile;
     if (!context.mounted) return;
 
-    ScaffoldMessenger.of(context)
-        .showSnackBar(
-      SnackBar(
-        content: Text(
-          errore ??
-              'Importazione completata.',
+    var anno = controller.annoAttivo;
+    if (anno == null || !anni.contains(anno)) anno = anni.first;
+
+    final annoSelezionato = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, aggiornaDialogo) => AlertDialog(
+          title: const Text('Importa partecipanti'),
+          content: SizedBox(
+            width: 480,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('File: ${file.name}'),
+                const SizedBox(height: 12),
+                const Text(
+                  'Sono supportati CSV, XLS e XLSX. Le colonne obbligatorie '
+                  'sono nome, cognome, email_unipa (o email) e '
+                  'password_temporanea (o password).',
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: anno,
+                  decoration: const InputDecoration(
+                    labelText: 'Anno accademico',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final codice in anni)
+                      DropdownMenuItem(value: codice, child: Text(codice)),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      aggiornaDialogo(() => anno = value);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Annulla'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(dialogContext, anno),
+              icon: const Icon(Icons.upload),
+              label: const Text('Importa file'),
+            ),
+          ],
         ),
       ),
     );
+
+    if (annoSelezionato == null) return;
+
+    late final Uint8List bytes;
+    try {
+      bytes = await file.readAsBytes();
+    } catch (e) {
+      if (!context.mounted) return;
+      _mostraErrore(context, 'Impossibile leggere il file: $e');
+      return;
+    }
+    if (!context.mounted) return;
+
+    final esito = await controller.importaFilePartecipanti(
+      nomeFile: file.name,
+      bytes: bytes,
+      annoAccademico: annoSelezionato,
+    );
+    if (!context.mounted) return;
+    _mostraErrore(context, esito ?? 'Importazione completata.');
   }
 
   /// Gestisce l’operazione interna “azioni” della pagina.

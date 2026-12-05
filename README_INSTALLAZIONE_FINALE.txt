@@ -39,3 +39,16 @@ NOTE IMPORTANTI
 - Users in Gestione > Database e accessibile solo a owner e usa la Edge Function.
 - Database e visibile solo a owner; le altre pagine Gestione previste sono
   visibili solo a owner/organizer.
+
+
+TUO-PROGETTO con il riferimento del progetto;
+SB_SECRET_KEY con la chiave Supabase;  sb_publishable_jgZAFuXc36RinuKub400zw_hFog6atv
+TOKEN_FCM_REALE con il token del dispositivo.
+
+eqIcMRyHe8CcN9fea61W3_:APA91bEN2xNoLCQHNe7CEYtAfXtdwaai2Uv5uT8clsE378o7pB7kMXT8jm0Z-ycBfP1Ncs5103KIEMjbbJB6-RVJweZKqG4sGCUbjLYfYCmiAI956Lg1li4
+
+{
+  "token": "fYz5jmnwzFudyHeG4uo-RS:APA91bHnJGcIZayvfZnZDgSk-Q-shewbgEf9EVW7rWHjaLxtvjjjoz2IRxB_lHMyPsZNab4s0B_DtsazX5vGknzxEzynFJtFG0xcGzFCFEho5KT3LfyxS7g",
+  "titolo": "Test push",
+  "messaggio": "Questa è una notifica di prova"
+}

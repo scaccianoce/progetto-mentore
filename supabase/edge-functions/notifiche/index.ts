@@ -1,42 +1,76 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import nodemailer from 'npm:nodemailer@6'
 
-const WEB_APP_URL = (
-  Deno.env.get('WEB_APP_URL')?.trim() ||
-  'https://scaccianoce.github.io/progetto-mentore'
-).replace(/\/+$/, '')
+// Header condivisi da tutte le risposte HTTP della funzione.
+const CORS_HEADERS = {'Access-Control-Allow-Origin': '*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type, x-cron-secret','Access-Control-Allow-Methods': 'POST, OPTIONS',}
+// Tag HTML ammessi nei messaggi inviati agli utenti.
+const TAG_HTML_CONSENTITI = new Set(['b', 'strong','i','em','u','small','big','br','p','ul','ol','li','a',])
+// Dopo questo numero di giorni senza accesso, un dispositivo viene disattivato. Il record non viene eliminato e può quindi essere riattivato in seguito.
+const GIORNI_DISPOSITIVO_INATTIVO = 180
 
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-cron-secret',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+// Rappresenta i due modi autorizzati di chiamare la funzione.
+type Chiamante =
+  | { tipo: 'cron' }
+  | { tipo: 'utente'; userId: string }
+
+// Campi del messaggio recuperato dalla tabella notifiche_messaggi.
+type Messaggio = {
+  id: string
+  titolo: string | null
+  messaggio: string | null
+  invia_push: boolean | null
+  invia_email: boolean | null
+  programmata_per: string | null
+  stato: string
+  created_at: string
 }
 
+// Destinatario selezionato per l'invio push.
+type DestinatarioPush = {
+  id: string
+  user_id: string
+  push_stato: string | null
+}
+
+// Destinatario selezionato per l'invio email.
+type CandidatoEmail = {
+  id: string
+  user_id: string
+  email_tentativi: number | null
+}
+
+// Dispositivo mobile registrato per un utente.
+type Dispositivo = {
+  id: string
+  user_id: string
+  token: string
+  ultimo_accesso: string | null
+}
+
+// Risultato restituito dal servizio interno di invio push.
+type EsitoPush = {
+  ok: boolean
+  status: number
+  result: unknown
+}
+
+// FUNZIONI UTILITA' GENERALE
+// Crea una risposta HTTP in formato JSON con gli header CORS.
 function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      ...CORS_HEADERS,
-      'Content-Type': 'application/json',
-    },
-  })
+  return new Response(JSON.stringify(data), {status,headers: {...CORS_HEADERS,'Content-Type': 'application/json',},})
 }
 
+// Estrae un messaggio leggibile da un errore sconosciuto.
 function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message
   if (typeof error === 'object' && error !== null) {
     const value = error as Record<string, unknown>
     if (typeof value.message === 'string') return value.message
-    try {
-      return JSON.stringify(error)
-    } catch (_) {
-      return String(error)
-    }
+    try {return JSON.stringify(error)} catch (_) {return String(error)}
   }
   return String(error)
 }
 
+// Codifica i caratteri speciali per inserirli in HTML in sicurezza.
 function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -46,22 +80,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
-const TAG_HTML_CONSENTITI = new Set([
-  'b',
-  'strong',
-  'i',
-  'em',
-  'u',
-  'small',
-  'big',
-  'br',
-  'p',
-  'ul',
-  'ol',
-  'li',
-  'a',
-])
-
+// Accetta solo URL HTTP/HTTPS validi per i link dei messaggi.
 function sanitizeLinkHref(value: string): string | null {
   try {
     const url = new URL(value.trim())
@@ -72,6 +91,7 @@ function sanitizeLinkHref(value: string): string | null {
   }
 }
 
+// Rimuove HTML non autorizzato e mantiene solo la formattazione consentita.
 function sanitizeRichTextHtml(input: string): string {
   const source = input.replaceAll('\r\n', '\n')
   const tokens = source.split(/(<[^>]+>)/g)
@@ -89,35 +109,26 @@ function sanitizeRichTextHtml(input: string): string {
       if (!TAG_HTML_CONSENTITI.has(tag)) continue
 
       if (tag === 'a') {
-        if (chiusura) {
-          out.push('</a>')
+        if (chiusura) {out.push('</a>') 
           continue
         }
-
-        const hrefMatch = token.match(
-          /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i,
-        )
+        const hrefMatch = token.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/i,)
         const href = sanitizeLinkHref(hrefMatch?.[1] ?? hrefMatch?.[2] ?? '')
         if (href == null) continue
-
-        out.push(
-          `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">`,
-        )
+        out.push(`<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">`,)
       } else if (tag === 'br') {
         out.push('<br>')
       } else {
         out.push(chiusura ? `</${tag}>` : `<${tag}>`)
       }
-
       continue
     }
-
     out.push(escapeHtml(token).replaceAll('\n', '<br>'))
   }
-
   return out.join('')
 }
 
+// Converte le principali entità HTML nei caratteri corrispondenti.
 function decodeHtmlEntities(value: string): string {
   return value
     .replaceAll('&nbsp;', ' ')
@@ -128,12 +139,10 @@ function decodeHtmlEntities(value: string): string {
     .replaceAll('&amp;', '&')
 }
 
+// Converte il messaggio HTML nella versione testuale per email e notifiche push.
 function richTextToPlainText(html: string): string {
   const withBreaks = html
-    .replaceAll(
-      /<a\s+[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gis,
-      '$2 ($1)',
-    )
+    .replaceAll(/<a\s+[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gis,'$2 ($1)',)
     .replaceAll(/<\s*br\s*\/?>/gi, '\n')
     .replaceAll(/<\s*\/p\s*>/gi, '\n\n')
     .replaceAll(/<\s*p\s*>/gi, '')
@@ -141,12 +150,10 @@ function richTextToPlainText(html: string): string {
     .replaceAll(/<\s*\/li\s*>/gi, '\n')
     .replaceAll(/<\s*\/?(ul|ol|b|strong|i|em|u|small|big)\s*>/gi, '')
     .replaceAll(/<[^>]+>/g, '')
-
-  return decodeHtmlEntities(withBreaks)
-    .replaceAll(/\n{3,}/g, '\n\n')
-    .trim()
+  return decodeHtmlEntities(withBreaks).replaceAll(/\n{3,}/g, '\n\n').trim()
 }
 
+// Recupera la chiave amministrativa Supabase dalle variabili d'ambiente.
 function parseSecretKey(): string {
   const direct = Deno.env.get('PROJECT_SECRET_KEY')?.trim()
   if (direct) return direct
@@ -168,95 +175,9 @@ function parseSecretKey(): string {
   )
 }
 
-function base64Url(bytes: Uint8Array): string {
-  let binary = ''
-  for (const b of bytes) binary += String.fromCharCode(b)
-  return btoa(binary)
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '')
-}
-
-function base64UrlJson(value: unknown): string {
-  return base64Url(new TextEncoder().encode(JSON.stringify(value)))
-}
-
-function pemToArrayBuffer(pem: string): ArrayBuffer {
-  const clean = pem
-    .replace('-----BEGIN PRIVATE KEY-----', '')
-    .replace('-----END PRIVATE KEY-----', '')
-    .replaceAll(/\s/g, '')
-  const binary = atob(clean)
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-  return bytes.buffer
-}
-
-async function googleAccessToken(serviceAccount: Record<string, string>) {
-  const now = Math.floor(Date.now() / 1000)
-  const header = base64UrlJson({ alg: 'RS256', typ: 'JWT' })
-  const payload = base64UrlJson({
-    iss: serviceAccount.client_email,
-    scope: 'https://www.googleapis.com/auth/firebase.messaging',
-    aud: 'https://oauth2.googleapis.com/token',
-    iat: now,
-    exp: now + 3600,
-  })
-
-  const unsigned = `${header}.${payload}`
-  const key = await crypto.subtle.importKey(
-    'pkcs8',
-    pemToArrayBuffer(serviceAccount.private_key),
-    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  )
-  const signature = await crypto.subtle.sign(
-    'RSASSA-PKCS1-v1_5',
-    key,
-    new TextEncoder().encode(unsigned),
-  )
-  const assertion = `${unsigned}.${base64Url(new Uint8Array(signature))}`
-
-  const response = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion,
-    }),
-  })
-
-  const data = await response.json()
-  if (!response.ok || typeof data.access_token !== 'string') {
-    throw new Error(`OAuth Firebase non riuscito: ${JSON.stringify(data)}`)
-  }
-  return data.access_token as string
-}
-
-type Chiamante =
-  | { tipo: 'cron' }
-  | { tipo: 'utente'; userId: string }
-
-type SmtpConfig = {
-  host: string
-  port: number
-  secure: boolean
-  user: string
-  pass: string
-  fromEmail: string
-  replyTo?: string
-}
-
-type FcmConfig = {
-  accessToken: string
-  projectId: string
-}
-
-async function verificaChiamante(
-  req: Request,
-  supabaseAdmin: ReturnType<typeof createClient>,
-): Promise<Chiamante> {
+// FUNZIONI AUTENTICAZIONE
+// Verifica se la richiesta proviene dal Cron o da un utente autorizzato.
+async function verificaChiamante(req: Request,supabaseAdmin: ReturnType<typeof createClient>,): Promise<Chiamante> {
   const cronSecret = Deno.env.get('NOTIFICHE_CRON_SECRET')?.trim()
   if (
     cronSecret &&
@@ -298,56 +219,21 @@ async function verificaChiamante(
   return { tipo: 'utente', userId: userData.user.id }
 }
 
-async function inviaFcm(
-  accessToken: string,
-  projectId: string,
-  token: string,
-  metaMessaggio: Record<string, unknown>,
-  titolo: string,
-  corpo: string,
-) {
-  const dataPayload: Record<string, string> = {
-    messaggio_id: String(metaMessaggio.id ?? ''),
-    anno_accademico: String(metaMessaggio.anno_accademico ?? ''),
-    origine_tabella: String(metaMessaggio.origine_tabella ?? ''),
-    origine_id: String(metaMessaggio.origine_id ?? ''),
-  }
-
+// FUNZIONI INVIO PUSH/EMAIL
+// Invia una notifica push alla funzione interna dedicata a Firebase.
+async function inviaFcm(token: string,titolo: string,corpo: string,): Promise<EsitoPush> {
   const response = await fetch(
-    `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+    `${Deno.env.get('SUPABASE_URL')}/functions/v1/send-notifiche-push`,
     {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
+        'x-notifiche-internal-secret': Deno.env.get('NOTIFICHE_INTERNAL_SECRET') ?? '',
       },
       body: JSON.stringify({
-        message: {
-          token,
-          notification: {
-            title: titolo,
-            body: corpo,
-          },
-          data: dataPayload,
-          android: {
-            priority: 'high',
-            notification: { sound: 'default' },
-          },
-          apns: {
-            payload: { aps: { sound: 'default' } },
-          },
-          webpush: {
-            notification: {
-              title: titolo,
-              body: corpo,
-              icon: `${WEB_APP_URL}/icons/Icon-192.png`,
-              badge: `${WEB_APP_URL}/icons/Icon-192.png`,
-            },
-            fcm_options: {
-              link: `${WEB_APP_URL}/#/notifiche`,
-            },
-          },
-        },
+        token,
+        titolo,
+        messaggio: corpo,
       }),
     },
   )
@@ -356,58 +242,22 @@ async function inviaFcm(
   return { ok: response.ok, status: response.status, result }
 }
 
-function parseBool(value: string | undefined, fallback: boolean): boolean {
-  if (!value) return fallback
-  const normalized = value.trim().toLowerCase()
-  if (['1', 'true', 'yes', 'y', 'on'].includes(normalized)) return true
-  if (['0', 'false', 'no', 'n', 'off'].includes(normalized)) return false
-  return fallback
-}
-
-function parseSmtpConfig(): SmtpConfig | null {
-  const host = Deno.env.get('SMTP_HOST')?.trim() || 'smtp.aruba.it'
-  const portRaw = Deno.env.get('SMTP_PORT')?.trim() || '465'
-  const secure = parseBool(Deno.env.get('SMTP_SECURE'), portRaw === '465')
-  const user = Deno.env.get('SMTP_USER')?.trim()
-  const pass = Deno.env.get('SMTP_PASS')?.trim()
-  const fromEmail = Deno.env.get('SMTP_FROM_EMAIL')?.trim()
-  const replyTo = Deno.env.get('SMTP_REPLY_TO')?.trim()
-
-  const port = Number(portRaw)
-  if (!Number.isFinite(port) || port <= 0) return null
-  if (!user || !pass || !fromEmail) return null
-
-  return {
-    host,
-    port,
-    secure,
-    user,
-    pass,
-    fromEmail,
-    replyTo: replyTo || undefined,
-  }
-}
-
-async function inviaSmtpEmail(
-  transporter: any,
-  config: SmtpConfig,
-  to: string,
-  subject: string,
-  textBody: string,
-  htmlBody: string,
-) {
-  const payload: Record<string, unknown> = {
-    from: config.fromEmail,
-    to,
-    subject,
-    text: textBody,
-    html: htmlBody,
-  }
-  if (config.replyTo) payload.replyTo = config.replyTo
-
+// Invia una email tramite la funzione interna send-email.
+async function inviaSmtpEmail(to: string,subject: string,textBody: string,htmlBody: string,) {
   try {
-    const result = await transporter.sendMail(payload)
-    return { ok: true, status: 200, result }
+    const response = await fetch(
+      `${Deno.env.get('SUPABASE_URL')}/functions/v1/send-email`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-notifiche-internal-secret': Deno.env.get('NOTIFICHE_INTERNAL_SECRET') ?? '',
+        },
+        body: JSON.stringify({ to, subject, html: htmlBody, text: textBody }),
+      },
+    )
+    const result = await response.json().catch(() => ({}))
+    return { ok: response.ok && result?.ok !== false, status: response.status, result }
   } catch (error) {
     return {
       ok: false,
@@ -417,52 +267,8 @@ async function inviaSmtpEmail(
   }
 }
 
-async function generaDestinatari(
-  supabaseAdmin: ReturnType<typeof createClient>,
-  messaggioId: string,
-) {
-  const { data, error } = await supabaseAdmin.rpc(
-    'notifiche_genera_destinatari',
-    { p_messaggio_id: messaggioId },
-  )
-  if (error) throw error
-  return Number(data ?? 0)
-}
-
-async function pianificaEmailMessaggio(
-  supabaseAdmin: ReturnType<typeof createClient>,
-  messaggioId: string,
-) {
-  const { data, error } = await supabaseAdmin.rpc(
-    'notifiche_email_pianifica_messaggio',
-    {
-      p_messaggio_id: messaggioId,
-      p_limite_giornaliero: 90,
-    },
-  )
-  if (error) throw error
-
-  const oggi = new Date().toISOString().slice(0, 10)
-  const { count, error: countError } = await supabaseAdmin
-    .from('notifiche_destinatari')
-    .select('*', { count: 'exact', head: true })
-    .eq('messaggio_id', messaggioId)
-    .eq('email_stato', 'in_coda')
-    .lte('email_programmata_per', oggi)
-
-  if (countError) throw countError
-
-  return {
-    pianificate: Number(data ?? 0),
-    pronteOggi: Number(count ?? 0),
-  }
-}
-
-async function inviaEmailMessaggio(
-  supabaseAdmin: ReturnType<typeof createClient>,
-  messaggio: Record<string, any>,
-  smtpConfig: SmtpConfig | null,
-) {
+// Invia le email pronte e aggiorna l'esito di ciascun destinatario.
+async function inviaEmailMessaggio(supabaseAdmin: ReturnType<typeof createClient>,messaggio: Messaggio,) {
   const titoloMessaggio = String(messaggio.titolo ?? 'Notifica')
   const corpoHtml = sanitizeRichTextHtml(String(messaggio.messaggio ?? ''))
   const corpoText = richTextToPlainText(corpoHtml)
@@ -500,51 +306,21 @@ async function inviaEmailMessaggio(
   let inviate = 0
   let fallite = 0
   let senzaEmail = 0
-  const transporter = smtpConfig
-    ? nodemailer.createTransport({
-        host: smtpConfig.host,
-        port: smtpConfig.port,
-        secure: smtpConfig.secure,
-        auth: {
-          user: smtpConfig.user,
-          pass: smtpConfig.pass,
-        },
-      })
-    : null
-
-  for (const candidato of candidati ?? []) {
+  for (const candidato of (candidati ?? []) as CandidatoEmail[]) {
     const tentativi = Number(candidato.email_tentativi ?? 0)
     const emailDestinatario = emailPerUtente.get(candidato.user_id)
 
     if (!emailDestinatario) {
       senzaEmail++
-      await supabaseAdmin
-        .from('notifiche_destinatari')
-        .update({
-          email_stato: 'fallita',
-          email_tentativi: tentativi + 1,
-          email_errore: 'Email destinatario assente in anagrafica.',
-        })
-        .eq('id', candidato.id)
-      continue
-    }
-
-    if (!smtpConfig || !transporter) {
-      fallite++
-      await supabaseAdmin
-        .from('notifiche_destinatari')
-        .update({
-          email_stato: 'fallita',
-          email_tentativi: tentativi + 1,
-          email_errore: 'SMTP non configurato (SMTP_USER/SMTP_PASS/SMTP_FROM_EMAIL).',
-        })
-        .eq('id', candidato.id)
+      await aggiornaDestinatario(supabaseAdmin, candidato.id, {
+        email_stato: 'fallita',
+        email_tentativi: tentativi + 1,
+        email_errore: 'Email destinatario assente in anagrafica.',
+      })
       continue
     }
 
     const esito = await inviaSmtpEmail(
-      transporter,
-      smtpConfig,
       emailDestinatario,
       titoloMessaggio,
       corpoText,
@@ -553,25 +329,19 @@ async function inviaEmailMessaggio(
 
     if (esito.ok) {
       inviate++
-      await supabaseAdmin
-        .from('notifiche_destinatari')
-        .update({
-          email_stato: 'inviata',
-          email_tentativi: tentativi + 1,
-          email_inviata_at: nowIso,
-          email_errore: null,
-        })
-        .eq('id', candidato.id)
+      await aggiornaDestinatario(supabaseAdmin, candidato.id, {
+        email_stato: 'inviata',
+        email_tentativi: tentativi + 1,
+        email_inviata_at: nowIso,
+        email_errore: null,
+      })
     } else {
       fallite++
-      await supabaseAdmin
-        .from('notifiche_destinatari')
-        .update({
-          email_stato: 'fallita',
-          email_tentativi: tentativi + 1,
-          email_errore: JSON.stringify(esito.result).slice(0, 4000),
-        })
-        .eq('id', candidato.id)
+      await aggiornaDestinatario(supabaseAdmin, candidato.id, {
+        email_stato: 'fallita',
+        email_tentativi: tentativi + 1,
+        email_errore: JSON.stringify(esito.result).slice(0, 4000),
+      })
     }
   }
 
@@ -583,12 +353,73 @@ async function inviaEmailMessaggio(
   }
 }
 
-async function inviaMessaggio(
-  supabaseAdmin: ReturnType<typeof createClient>,
-  messaggio: Record<string, any>,
-  fcmConfig: FcmConfig | null,
-  smtpConfig: SmtpConfig | null,
-) {
+// FUNZIONI GESTIONE DESTINATARI E DISPOSITIVI
+// Genera nel database i destinatari del messaggio tramite una funzione RPC.
+async function generaDestinatari(supabaseAdmin: ReturnType<typeof createClient>,messaggioId: string,) {
+  const { data, error } = await supabaseAdmin.rpc(
+    'notifiche_genera_destinatari',
+    { p_messaggio_id: messaggioId },
+  )
+  if (error) throw error
+  return Number(data ?? 0)
+}
+
+// Pianifica le email rispettando il limite giornaliero configurato.
+async function pianificaEmailMessaggio(supabaseAdmin: ReturnType<typeof createClient>,messaggioId: string,) {
+  const { data, error } = await supabaseAdmin.rpc(
+    'notifiche_email_pianifica_messaggio',
+    {
+      p_messaggio_id: messaggioId,
+      p_limite_giornaliero: 90,
+    },
+  )
+  if (error) throw error
+
+  const oggi = new Date().toISOString().slice(0, 10)
+  const { count, error: countError } = await supabaseAdmin
+    .from('notifiche_destinatari')
+    .select('*', { count: 'exact', head: true })
+    .eq('messaggio_id', messaggioId)
+    .eq('email_stato', 'in_coda')
+    .lte('email_programmata_per', oggi)
+
+  if (countError) throw countError
+
+  return {
+    pianificate: Number(data ?? 0),
+    pronteOggi: Number(count ?? 0),
+  }
+}
+
+// Aggiorna un destinatario e interrompe il flusso se Supabase restituisce un errore.
+async function aggiornaDestinatario(supabaseAdmin: ReturnType<typeof createClient>,id: string,valori: Record<string, unknown>,) {
+  const { error } = await supabaseAdmin
+    .from('notifiche_destinatari')
+    .update(valori)
+    .eq('id', id)
+
+  if (error) throw error
+}
+
+// Disattiva i dispositivi attivi che non risultano utilizzati da molto tempo. I dispositivi vengono disattivati, non cancellati, per mantenere lo storico.
+async function pulisciDispositiviInattivi(supabaseAdmin: ReturnType<typeof createClient>,) {
+  const soglia = new Date(
+    Date.now() - GIORNI_DISPOSITIVO_INATTIVO * 24 * 60 * 60 * 1000,
+  ).toISOString()
+
+  const { error } = await supabaseAdmin
+    .from('notifiche_dispositivi')
+    .update({ attivo: false })
+    .eq('attivo', true)
+    .not('ultimo_accesso', 'is', null)
+    .lt('ultimo_accesso', soglia)
+
+  if (error) throw error
+}
+
+// ######### FUNZIONE PRINCIPALE #########
+// Coordina generazione destinatari, invio push/email e aggiornamento dello stato.
+async function inviaMessaggio(supabaseAdmin: ReturnType<typeof createClient>,messaggio: Messaggio,) {
   const titoloMessaggio = String(messaggio.titolo ?? 'Notifica')
   const corpoHtml = sanitizeRichTextHtml(String(messaggio.messaggio ?? ''))
   const corpoText = richTextToPlainText(corpoHtml)
@@ -630,7 +461,7 @@ async function inviaMessaggio(
   }
 
   const esitoEmail = inviaEmail
-    ? await inviaEmailMessaggio(supabaseAdmin, messaggio, smtpConfig)
+    ? await inviaEmailMessaggio(supabaseAdmin, messaggio)
     : { pronte: 0, inviate: 0, fallite: 0, senza_email: 0 }
 
   if (!inviaPush && !inviaEmail) {
@@ -698,12 +529,6 @@ async function inviaMessaggio(
     }
   }
 
-  if (!fcmConfig) {
-    throw new Error(
-      'Push richiesto ma FIREBASE_SERVICE_ACCOUNT_JSON non disponibile o non valido.',
-    )
-  }
-
   await supabaseAdmin
     .from('notifiche_messaggi')
     .update({ stato: 'in_invio' })
@@ -720,6 +545,26 @@ async function inviaMessaggio(
   const userIds = [
     ...new Set((destinatari ?? []).map((d: { user_id: string }) => d.user_id)),
   ]
+  const destinatariPush = (destinatari ?? []) as DestinatarioPush[]
+  const dispositiviPerUtente = new Map<string, Dispositivo[]>()
+
+  // Recupera tutti i dispositivi con una sola query, evitando una query per utente.
+  if (userIds.length > 0) {
+    const { data: dispositivi, error: dispositiviError } = await supabaseAdmin
+      .from('notifiche_dispositivi')
+      .select('id, user_id, token, ultimo_accesso')
+      .in('user_id', userIds)
+      .eq('attivo', true)
+
+    if (dispositiviError) throw dispositiviError
+
+    for (const dispositivo of (dispositivi ?? []) as Dispositivo[]) {
+      const lista = dispositiviPerUtente.get(dispositivo.user_id) ?? []
+      lista.push(dispositivo)
+      dispositiviPerUtente.set(dispositivo.user_id, lista)
+    }
+  }
+
   const attivi = new Set<string>()
 
   if (userIds.length > 0) {
@@ -737,98 +582,85 @@ async function inviaMessaggio(
   let senzaDispositivo = 0
   let esclusi = 0
 
-  for (const destinatario of destinatari ?? []) {
+  for (const destinatario of destinatariPush) {
     if (!attivi.has(destinatario.user_id)) {
       esclusi++
-      await supabaseAdmin
-        .from('notifiche_destinatari')
-        .update({
-          stato: 'escluso_inattivo',
-          push_stato: 'esclusa',
-          errore: null,
-          push_errore: null,
-        })
-        .eq('id', destinatario.id)
+      await aggiornaDestinatario(supabaseAdmin, destinatario.id, {
+        stato: 'escluso_inattivo',
+        push_stato: 'esclusa',
+        errore: null,
+        push_errore: null,
+      })
       continue
     }
 
-    const { data: dispositivi, error: dispositiviError } = await supabaseAdmin
-      .from('notifiche_dispositivi')
-      .select('id, token')
-      .eq('user_id', destinatario.user_id)
-      .eq('attivo', true)
+    const dispositivi = dispositiviPerUtente.get(destinatario.user_id) ?? []
 
-    if (dispositiviError) throw dispositiviError
-
-    if (!dispositivi || dispositivi.length === 0) {
+    if (dispositivi.length === 0) {
       senzaDispositivo++
-      await supabaseAdmin
-        .from('notifiche_destinatari')
-        .update({
-          stato: 'senza_dispositivo',
-          push_stato: 'esclusa',
-          errore: null,
-          push_errore: null,
-        })
-        .eq('id', destinatario.id)
+      await aggiornaDestinatario(supabaseAdmin, destinatario.id, {
+        stato: 'senza_dispositivo',
+        push_stato: 'esclusa',
+        errore: null,
+        push_errore: null,
+      })
       continue
     }
 
     let almenoUno = false
     const erroriToken: string[] = []
 
-    for (const dispositivo of dispositivi) {
-      const esito = await inviaFcm(
-        fcmConfig.accessToken,
-        fcmConfig.projectId,
-        dispositivo.token,
-        messaggio,
-        titoloMessaggio,
-        corpoText,
+    // Invia al massimo cinque notifiche contemporaneamente.
+    for (let i = 0; i < dispositivi.length; i += 5) {
+      const lotto = dispositivi.slice(i, i + 5)
+      const risultati = await Promise.all(
+        lotto.map(async (dispositivo) => ({
+          dispositivo,
+          esito: await inviaFcm(dispositivo.token, titoloMessaggio, corpoText),
+        })),
       )
 
-      if (esito.ok) {
-        almenoUno = true
-      } else {
-        const testo = JSON.stringify(esito.result)
-        erroriToken.push(testo)
+      for (const { dispositivo, esito } of risultati) {
+        if (esito.ok) {
+          almenoUno = true
+        } else {
+          const testo = JSON.stringify(esito.result)
+          erroriToken.push(testo)
 
-        if (
-          testo.includes('UNREGISTERED') ||
-          testo.includes('registration-token-not-registered')
-        ) {
-          await supabaseAdmin
+          if (
+            testo.includes('UNREGISTERED') ||
+            testo.includes('registration-token-not-registered')
+          ) {
+            const { error } = await supabaseAdmin
             .from('notifiche_dispositivi')
             .update({ attivo: false })
             .eq('id', dispositivo.id)
+            if (error) throw error
+          }
         }
       }
     }
 
     if (almenoUno) {
       inviati++
-      await supabaseAdmin
-        .from('notifiche_destinatari')
-        .update({
-          stato: 'inviato',
-          push_stato: 'inviata',
-          inviato_at: new Date().toISOString(),
-          push_inviata_at: new Date().toISOString(),
-          errore: null,
-          push_errore: null,
-        })
-        .eq('id', destinatario.id)
+      const timestampInvio = new Date().toISOString()
+      await aggiornaDestinatario(supabaseAdmin, destinatario.id, {
+        stato: 'inviato',
+        push_stato: 'inviata',
+        inviato_at: timestampInvio,
+        push_inviata_at: timestampInvio,
+        errore: null,
+        push_errore: null,
+      })
     } else {
       errori++
-      await supabaseAdmin
-        .from('notifiche_destinatari')
-        .update({
-          stato: 'errore',
-          push_stato: 'fallita',
-          errore: erroriToken.join('\n').slice(0, 4000),
-          push_errore: erroriToken.join('\n').slice(0, 4000),
-        })
-        .eq('id', destinatario.id)
+      const errorePush = erroriToken.join('\n').slice(0, 4000)
+      await aggiornaDestinatario(supabaseAdmin, destinatario.id, {
+        stato: 'errore',
+        push_stato: 'fallita',
+        errore: errorePush,
+        push_errore: errorePush,
+      })
     }
   }
 
@@ -869,6 +701,8 @@ async function inviaMessaggio(
   }
 }
 
+
+// Gestisce le richieste HTTP, autentica il chiamante e processa i messaggi in coda.
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: CORS_HEADERS })
@@ -905,7 +739,7 @@ Deno.serve(async (req: Request) => {
       materializzati = Number(data ?? 0)
     }
 
-    let messaggi: Array<Record<string, any>> = []
+    let messaggi: Messaggio[] = []
 
     if (messaggioId) {
       // Invio/retry manuale esplicito: ammette anche errore/parziale.
@@ -938,40 +772,14 @@ Deno.serve(async (req: Request) => {
       messaggi = data ?? []
     }
 
-    const smtpConfig = parseSmtpConfig()
-
-    const servePush = messaggi.some((m) => m.invia_push !== false)
-    let fcmConfig: FcmConfig | null = null
-    if (servePush) {
-      const serviceAccountRaw = Deno.env.get('FIREBASE_SERVICE_ACCOUNT_JSON')
-      if (!serviceAccountRaw) {
-        throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON non configurato nei Secrets')
-      }
-
-      const serviceAccount = JSON.parse(serviceAccountRaw) as Record<string, string>
-      if (
-        !serviceAccount.project_id ||
-        !serviceAccount.client_email ||
-        !serviceAccount.private_key
-      ) {
-        throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON incompleto')
-      }
-
-      const accessToken = await googleAccessToken(serviceAccount)
-      fcmConfig = {
-        accessToken,
-        projectId: serviceAccount.project_id,
-      }
-    }
-
     const riepilogo: Array<Record<string, unknown>> = []
+
+    // La pulizia viene eseguita una sola volta per ogni esecuzione della funzione,
+    // prima di processare l'eventuale lista di messaggi in coda.
+    await pulisciDispositiviInattivi(supabaseAdmin)
+
     for (const messaggio of messaggi) {
-      const esito = await inviaMessaggio(
-        supabaseAdmin,
-        messaggio,
-        fcmConfig,
-        smtpConfig,
-      )
+      const esito = await inviaMessaggio(supabaseAdmin, messaggio)
       if (esito) riepilogo.push(esito)
     }
 

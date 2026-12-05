@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../app/app_core.dart';
 import '../../../app/app_session_controller.dart';
 import '../../../dati/repository.dart';
+import '../../../supporto/import_file_esito.dart';
 import '../../../ui/dinamico_schema.dart';
 
 /// Controller del backoffice Insegnamenti.
@@ -16,7 +17,6 @@ class InsegnamentiBackofficeController extends ChangeNotifier {
     DatabaseRepository? database,
   }) : db = database ?? DatabaseRepository();
 
-  static const String _funzioneAdmin = 'backoffice-user-admin';
   static const String bucketSchedeSintesi = 'schede-sintesi';
 
   final SessioneController sessione;
@@ -422,46 +422,45 @@ class InsegnamentiBackofficeController extends ChangeNotifier {
         },
       );
 
-  /// Importa gli insegnamenti tramite la Edge Function amministrativa.
-  Future<String?> importaInsegnamenti(
-    String annoAccademico,
-  ) async {
+  /// Importa un file CSV/XLS/XLSX tramite la Edge Function dedicata.
+  Future<String?> importaFileInsegnamenti({
+    required String nomeFile,
+    required Uint8List bytes,
+    required String annoAccademico,
+  }) async {
+    salvataggio = true;
+    errore = null;
+    notifyListeners();
+
     try {
       if (!soloOwner) {
         throw const AppException(
           'Operazione riservata all’owner.',
         );
       }
-
-      final raw = await db.invocaFunzione(
-        _funzioneAdmin,
-        corpo: <String, dynamic>{
-          'action': 'import_insegnamenti',
+      final risposta = await db.invocaFunzioneConFile(
+        'import-file',
+        bytes: bytes,
+        nomeFile: nomeFile,
+        campi: <String, String>{
+          'tipo': 'insegnamenti',
           'anno_accademico': annoAccademico,
         },
       );
-
+      final riepilogo = riepilogoImportFile(risposta);
       await carica();
-
-      if (raw is Map) {
-        final data = Map<String, dynamic>.from(raw);
-        final totale = data['totale'] ?? 0;
-        final creati = data['creati'] ?? 0;
-        final errori = data['errori'] ?? 0;
-
-        if (errori != 0) {
-          return 'Importazione completata: $creati di $totale creati, '
-              '$errori errori. Controlla import_insegnamenti.errore.';
-        }
-      }
-
-      return null;
+      return riepilogo;
     } catch (e) {
-      return AppErrorMapper.converti(
+      final convertito = AppErrorMapper.converti(
         e,
         messaggioGenerico:
             'Importazione insegnamenti non riuscita.',
-      ).messaggio;
+      );
+      errore = convertito.messaggio;
+      return convertito.messaggio;
+    } finally {
+      salvataggio = false;
+      notifyListeners();
     }
   }
 

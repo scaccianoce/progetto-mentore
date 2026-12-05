@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../app/app_core.dart';
@@ -11,7 +13,6 @@ import '../../../supporto/questionario_pubblico_controller.dart';
 import '../../../ui/questionario_risultati_card.dart';
 import '../../../supporto/questionario_risultati_controller.dart';
 import 'insegnamenti_backoffice_controller.dart';
-
 
 /// Gestione centralizzata di:
 /// insegnamenti -> mentoraggi -> mentoraggio_mentori.
@@ -86,7 +87,6 @@ class _InsegnamentiBackofficePageState
     },
   );
 
-
   /// Ordine dei campi nella visualizzazione backoffice dell'insegnamento.
   /// Può essere modificato senza influenzare la pagina del partecipante.
   static const _ordineVisualizzazioneInsegnamento = <String>[
@@ -109,21 +109,22 @@ class _InsegnamentiBackofficePageState
                 TabellaDatabase.daRiga(_configInsegnamento.tabella, valori),
             pagina: _configInsegnamento,
           );
-          final campi = tabella.campi
-              .where(
-                (campo) =>
-                    campo.visibilePer(partecipante: false) &&
-                    valori.containsKey(campo.nome),
-              )
-              .toList()
-            ..sort((a, b) {
-              final ia = _ordineVisualizzazioneInsegnamento.indexOf(a.nome);
-              final ib = _ordineVisualizzazioneInsegnamento.indexOf(b.nome);
-              final oa = ia < 0 ? 1000 : ia;
-              final ob = ib < 0 ? 1000 : ib;
-              if (oa != ob) return oa.compareTo(ob);
-              return a.etichetta.compareTo(b.etichetta);
-            });
+          final campi =
+              tabella.campi
+                  .where(
+                    (campo) =>
+                        campo.visibilePer(partecipante: false) &&
+                        valori.containsKey(campo.nome),
+                  )
+                  .toList()
+                ..sort((a, b) {
+                  final ia = _ordineVisualizzazioneInsegnamento.indexOf(a.nome);
+                  final ib = _ordineVisualizzazioneInsegnamento.indexOf(b.nome);
+                  final oa = ia < 0 ? 1000 : ia;
+                  final ob = ib < 0 ? 1000 : ib;
+                  if (oa != ob) return oa.compareTo(ob);
+                  return a.etichetta.compareTo(b.etichetta);
+                });
           return Column(
             children: [
               for (final campo in campi)
@@ -133,10 +134,7 @@ class _InsegnamentiBackofficePageState
                     campo.etichetta,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  subtitle: _valoreCampoInsegnamento(
-                    campo,
-                    valori[campo.nome],
-                  ),
+                  subtitle: _valoreCampoInsegnamento(campo, valori[campo.nome]),
                 ),
             ],
           );
@@ -226,7 +224,7 @@ class _InsegnamentiBackofficePageState
             ),
             if (controller.soloOwner)
               OutlinedButton.icon(
-                onPressed: controller.caricamento
+                onPressed: controller.caricamento || controller.salvataggio
                     ? null
                     : () => _importaInsegnamenti(context),
                 icon: const Icon(Icons.upload_file_outlined),
@@ -261,7 +259,8 @@ class _InsegnamentiBackofficePageState
                 key: ValueKey<String>(
                   'docente-${controller.partecipanti.length}-${_docenteId ?? 'tutti'}',
                 ),
-                initialValue: _docenteId == null ||
+                initialValue:
+                    _docenteId == null ||
                         controller.partecipanti.any(
                           (p) => p['user_id']?.toString() == _docenteId,
                         )
@@ -709,8 +708,12 @@ class _InsegnamentiBackofficePageState
         ) ??
         false;
 
-    if (!conferma || anno == null) return;
-    final errore = await controller.creaMentoraggioBackoffice(id, anno!);
+    final annoSelezionato = anno;
+    if (!conferma || annoSelezionato == null) return;
+    final errore = await controller.creaMentoraggioBackoffice(
+      id,
+      annoSelezionato,
+    );
     if (!mounted) return;
     _messaggio(errore);
   }
@@ -775,12 +778,26 @@ class _InsegnamentiBackofficePageState
     ).showSnackBar(SnackBar(content: Text(errore ?? 'Operazione completata.')));
   }
 
-  /// Gestisce l’operazione interna “importa insegnamenti” della pagina.
+  /// Carica un file di insegnamenti e lo invia alla Edge Function dedicata.
   Future<void> _importaInsegnamenti(BuildContext context) async {
     if (controller.anni.isEmpty) {
       _mostraErrore(context, 'Non risultano anni accademici disponibili.');
       return;
     }
+
+    PlatformFile? risultatoFile;
+    try {
+      risultatoFile = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['csv', 'xls', 'xlsx'],
+      );
+    } catch (e) {
+      _messaggio('Impossibile selezionare il file: $e');
+      return;
+    }
+    if (risultatoFile == null) return;
+    final file = risultatoFile;
+    if (!context.mounted) return;
 
     String? anno = controller.annoCorrente;
 
@@ -814,10 +831,12 @@ class _InsegnamentiBackofficePageState
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Text('File: ${file.name}'),
+                    const SizedBox(height: 12),
                     const Text(
-                      'Verranno elaborate le righe non ancora '
-                      'importate presenti nella tabella '
-                      'import_insegnamenti.',
+                      'Sono supportati CSV, XLS e XLSX. Le colonne '
+                      'obbligatorie sono email_docente, insegnamento '
+                      '(o nome_insegnamento) e semestre.',
                     ),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
@@ -853,7 +872,7 @@ class _InsegnamentiBackofficePageState
                 FilledButton.icon(
                   onPressed: () => Navigator.pop(context, true),
                   icon: const Icon(Icons.upload),
-                  label: const Text('Importa'),
+                  label: const Text('Importa file'),
                 ),
               ],
             ),
@@ -861,13 +880,27 @@ class _InsegnamentiBackofficePageState
         ) ??
         false;
 
-    if (!conferma || anno == null) return;
+    final annoSelezionato = anno;
+    if (!conferma || annoSelezionato == null) return;
 
-    final errore = await controller.importaInsegnamenti(anno!);
-
+    late final Uint8List bytes;
+    try {
+      bytes = await file.readAsBytes();
+    } catch (e) {
+      if (!context.mounted) return;
+      _messaggio('Impossibile leggere il file: $e');
+      return;
+    }
     if (!context.mounted) return;
 
-    _mostraErrore(context, errore);
+    final esito = await controller.importaFileInsegnamenti(
+      nomeFile: file.name,
+      bytes: bytes,
+      annoAccademico: annoSelezionato,
+    );
+    if (!context.mounted) return;
+
+    _mostraErrore(context, esito);
   }
 }
 

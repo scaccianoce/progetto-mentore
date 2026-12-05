@@ -47,3 +47,5 @@ app.*.map.json
 # Supabase local metadata and private Firebase credentials
 **/.temp/
 supabase/firebase-service-account.json
+# Widget Preview related
+.widget_preview/

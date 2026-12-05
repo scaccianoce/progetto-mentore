@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../app/app_core.dart';
@@ -246,6 +247,44 @@ class DatabaseRepository {
         return risposta.data;
       },
       messaggioGenerico: 'Operazione server non riuscita.',
+    );
+  }
+
+  /// Invoca una Edge Function con un file e campi multipart.
+  Future<dynamic> invocaFunzioneConFile(
+    String nome, {
+    required Uint8List bytes,
+    required String nomeFile,
+    required Map<String, String> campi,
+    String campoFile = 'file',
+  }) {
+    return _esegui<dynamic>(
+      () async {
+        try {
+          final risposta = await _client.functions.invoke(
+            nome,
+            body: campi,
+            files: <http.MultipartFile>[
+              http.MultipartFile.fromBytes(
+                campoFile,
+                bytes,
+                filename: nomeFile,
+              ),
+            ],
+          );
+          return risposta.data;
+        } on FunctionsHttpException catch (errore) {
+          final dettagli = errore.details;
+          final messaggio = dettagli is Map
+              ? (dettagli['error'] ?? dettagli['message'])?.toString()
+              : null;
+          if (messaggio != null && messaggio.trim().isNotEmpty) {
+            throw AppException(messaggio);
+          }
+          rethrow;
+        }
+      },
+      messaggioGenerico: 'Importazione file non riuscita.',
     );
   }
 

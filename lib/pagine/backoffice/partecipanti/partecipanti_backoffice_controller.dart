@@ -1,8 +1,10 @@
+
 import 'package:flutter/foundation.dart';
 
 import '../../../app/app_core.dart';
 import '../../../app/app_session_controller.dart';
 import '../../../dati/repository.dart';
+import '../../../supporto/import_file_esito.dart';
 import '../../../ui/dinamico_schema.dart';
 
 /// Controller del backoffice Partecipanti.
@@ -422,22 +424,42 @@ class PartecipantiBackofficeController extends ChangeNotifier {
         },
       );
 
-  /// Importa i partecipanti tramite il workflow server-side gia' esistente.
-  Future<String?> importaPartecipanti(String annoAccademico) =>
-      _esegui(
-        messaggio: 'Importazione dei partecipanti non riuscita.',
-        azione: () async {
-          _verificaOwner();
+  /// Importa un file CSV/XLS/XLSX tramite la Edge Function dedicata.
+  Future<String?> importaFilePartecipanti({
+    required String nomeFile,
+    required Uint8List bytes,
+    required String annoAccademico,
+  }) async {
+    salvataggio = true;
+    errore = null;
+    notifyListeners();
 
-          await db.invocaFunzione(
-            _funzioneAdmin,
-            corpo: <String, dynamic>{
-              'action': 'import_participants',
-              'anno_accademico': annoAccademico,
-            },
-          );
+    try {
+      _verificaOwner();
+      final risposta = await db.invocaFunzioneConFile(
+        'import-file',
+        bytes: bytes,
+        nomeFile: nomeFile,
+        campi: <String, String>{
+          'tipo': 'partecipanti',
+          'anno_accademico': annoAccademico,
         },
       );
+      final riepilogo = riepilogoImportFile(risposta);
+      await carica();
+      return riepilogo;
+    } catch (e) {
+      final convertito = AppErrorMapper.converti(
+        e,
+        messaggioGenerico: 'Importazione dei partecipanti non riuscita.',
+      );
+      errore = convertito.messaggio;
+      return convertito.messaggio;
+    } finally {
+      salvataggio = false;
+      notifyListeners();
+    }
+  }
 
   Future<String?> impostaPartecipazioneAnnuale({
     required String userId,

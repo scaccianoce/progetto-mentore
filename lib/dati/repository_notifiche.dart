@@ -221,7 +221,7 @@ class NotificheRepository {
     return int.tryParse(raw?.toString() ?? '') ?? 0;
   }
 
-  /// Invoca la Edge Function che effettua l'invio push.
+  /// Invoca la Edge Function che orchestra gli invii email e push.
   ///
   /// La chiamata rimane qui perché non è un'operazione CRUD di tabella.
   Future<void> inviaMessaggio(String messaggioId) async {
@@ -233,7 +233,7 @@ class NotificheRepository {
 
       final risposta = await _client.functions
           .invoke(
-            'notifiche-invia',
+            'notifiche',
             headers: <String, String>{
               'apikey': SupabaseConfig.publishableKey,
               'Authorization': 'Bearer ${session.accessToken}',
@@ -244,7 +244,7 @@ class NotificheRepository {
 
       if (risposta.status < 200 || risposta.status >= 300) {
         throw StateError(
-          'Invio push non riuscito '
+          'Invio notifiche non riuscito '
           '(HTTP ${risposta.status}): ${risposta.data}',
         );
       }
