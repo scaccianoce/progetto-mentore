@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../ui/dinamico_schema.dart';
 import '../../../ui/dinamico_maschera.dart';
+import '../../../ui/sondaggi_mentoraggio_card.dart';
 import '../../../app/app_core.dart';
 import '../../../app/app_session_controller.dart';
 import 'mentee_controller.dart';
@@ -251,6 +252,13 @@ class _MenteePageState extends State<MenteePage> {
         ),
         const Divider(),
         _campiMentoraggio(percorso.mentoraggio),
+        SondaggiMentoraggioCard(
+          key: ValueKey(percorso.mentoraggio['id']),
+          mentoraggio: percorso.mentoraggio,
+          puoCreare: false,
+          solaLettura: !percorso.annoCorrente,
+          onAggiornato: controller.carica,
+        ),
         ..._linkPdf(percorso.mentoraggio),
         ],
       ),

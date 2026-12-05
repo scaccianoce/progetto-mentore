@@ -7,6 +7,7 @@ import '../../../ui/dinamico_schema.dart';
 import '../../../ui/dinamico_maschera.dart';
 import '../../../app/app_session_controller.dart';
 import '../../../ui/questionario_pubblico_card.dart';
+import '../../../ui/sondaggi_mentoraggio_card.dart';
 import '../../../supporto/questionario_pubblico_controller.dart';
 import 'mentore_controller.dart';
 
@@ -297,6 +298,17 @@ class _MentorePageState extends State<MentorePage> {
         ),
         const Divider(),
         _campiMentoraggio(percorso.mentoraggio),
+        SondaggiMentoraggioCard(
+          key: ValueKey(percorso.mentoraggio['id']),
+          mentoraggio: percorso.mentoraggio,
+          puoCreare: percorso.team.any(
+            (persona) =>
+                persona['user_id'] == controller.db.userIdCorrente &&
+                persona['tipo'] == 'mentor',
+          ),
+          solaLettura: !percorso.annoCorrente,
+          onAggiornato: controller.carica,
+        ),
         const Divider(height: 28),
         _SchedaSintesiFileCard(
           mentoraggio: percorso.mentoraggio,
