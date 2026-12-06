@@ -132,7 +132,7 @@ class _ProfiloPageState extends State<ProfiloPage> {
                           ),
                       ],
                     );
-                    if (constraints.maxWidth < 520) {
+                    if (constraints.maxWidth < 700) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[

@@ -105,6 +105,8 @@ class _GoogleSheetPageState extends State<GoogleSheetPage> {
                       child: Text(
                         'Sincronizzazione Google Sheet',
                         style: Theme.of(context).textTheme.headlineSmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     IconButton(

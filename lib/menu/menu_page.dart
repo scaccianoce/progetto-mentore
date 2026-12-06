@@ -135,10 +135,11 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                   children: <Widget>[
                     Text(
                       AppMenuController.titoloPercorso(percorso, ruolo),
-                      style: Theme.of(context).appBarTheme.titleTextStyle
-                          ?.copyWith(
-                            color: _coloreNavigazione(context, percorso),
-                          ),
+                      style: TextStyle(
+                        color: _coloreNavigazione(context, percorso),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     if (const <String>{
                       '/news',
@@ -203,8 +204,9 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
     final indice = gruppo.indexWhere((voce) => percorso.startsWith(voce));
     if (indice < 0) return;
 
-    final prossimo = (indice + (avanti ? 1 : -1)) % gruppo.length;
-    context.go(gruppo[prossimo < 0 ? gruppo.length - 1 : prossimo]);
+    final prossimo = indice + (avanti ? 1 : -1);
+    if (prossimo < 0 || prossimo >= gruppo.length) return;
+    context.go(gruppo[prossimo]);
   }
 }
 

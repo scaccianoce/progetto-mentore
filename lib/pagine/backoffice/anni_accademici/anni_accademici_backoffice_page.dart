@@ -59,6 +59,8 @@ class _AnniAccademiciBackofficePageState
                 child: Text(
                   'Sintesi anni accademici',
                   style: Theme.of(context).textTheme.titleLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               IconButton(

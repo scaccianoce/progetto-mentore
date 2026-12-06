@@ -252,7 +252,7 @@ class _MentorePageState extends State<MentorePage> {
               icon: const Icon(Icons.edit),
               label: const Text('Modifica'),
             );
-            if (constraints.maxWidth < 480) {
+            if (constraints.maxWidth < 700) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[

@@ -40,6 +40,8 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
                   child: Text(
                     'Questionari',
                     style: Theme.of(context).textTheme.headlineSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 IconButton(

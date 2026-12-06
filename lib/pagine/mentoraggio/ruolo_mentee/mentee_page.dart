@@ -213,7 +213,7 @@ class _MenteePageState extends State<MenteePage> {
               icon: const Icon(Icons.edit_outlined),
               label: const Text('Modifica dati annuali'),
             );
-            if (constraints.maxWidth < 480) {
+            if (constraints.maxWidth < 700) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
