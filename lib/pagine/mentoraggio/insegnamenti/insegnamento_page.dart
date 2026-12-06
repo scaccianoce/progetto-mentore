@@ -695,51 +695,78 @@ class _InsegnamentoPageState
       );
     }
 
-    final tabs = _tabs;
+    final elenco = Card(
+      margin: EdgeInsets.zero,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      clipBehavior: Clip.antiAlias,
+      child: ListView.separated(
+        itemCount: elementi.length,
+        separatorBuilder: (_, _) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          final item = elementi[index];
+          final selezionato = index == _controller.indiceSelezionato;
+          return ListTile(
+            selected: selezionato,
+            leading: const Icon(Icons.menu_book_outlined),
+            title: Text(
+              item.insegnamento['insegnamento']?.toString() ??
+                  'Insegnamento',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            subtitle: Text(
+              '${item.insegnamento['cds'] ?? ''}'
+              '${item.mentoraggi.isNotEmpty ? ' · ${item.mentoraggi.length} anni' : ''}',
+            ),
+            onTap: () => _controller.seleziona(index),
+          );
+        },
+      ),
+    );
 
-    if (tabs == null ||
-        tabs.length != elementi.length) {
-      WidgetsBinding.instance
-          .addPostFrameCallback(
-        (_) => _sincronizzaTabs(),
-      );
+    final selezionato = _controller.selezionato;
+    final dettaglio = selezionato == null
+        ? const Center(child: Text('Seleziona un insegnamento.'))
+        : _tabInsegnamento(selezionato);
 
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment:
-          CrossAxisAlignment.stretch,
-      children: [
-        TabBar(
-          controller: tabs,
-          isScrollable: true,
-          tabs: [
-            for (final item in elementi)
-              Tab(
-                text:
-                    item.insegnamento[
-                                'insegnamento']
-                            ?.toString() ??
-                        'Insegnamento',
-              ),
-          ],
-        ),
-
-        const Divider(height: 1),
-
-        Expanded(
-          child: TabBarView(
-            controller: tabs,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 800) {
+          return Row(
             children: [
-              for (final item in elementi)
-                _tabInsegnamento(item),
+              SizedBox(width: 350, child: elenco),
+              const VerticalDivider(width: 24),
+              Expanded(child: dettaglio),
             ],
-          ),
-        ),
-      ],
+          );
+        }
+
+        return Column(
+          children: [
+            Expanded(child: elenco),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 52,
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: selezionato == null
+                    ? null
+                    : () => showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => SizedBox(
+                            height: MediaQuery.sizeOf(context).height * .85,
+                            child: dettaglio,
+                          ),
+                        ),
+                icon: const Icon(Icons.visibility_outlined),
+                label: const Text('Apri insegnamento selezionato'),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

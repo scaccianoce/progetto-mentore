@@ -39,6 +39,22 @@ Poi:
 17_mentoraggi_google_sheet.sql
 31_google_sheet_configurabile.sql
 
+SONDAGGI DI MENTORAGGIO
+-----------------------
+Dopo aver installato lo schema notifiche V2 (vedi docs/NOTIFICHE_V2_ROLLOUT.md),
+eseguire una sola volta:
+migrations/20261205130000_sondaggi_mentoraggio.sql
+
+La migrazione crea sondaggi, opzioni e risposte e le relative RPC. Le notifiche
+di conferma e annullamento sono accodate al worker notifiche esistente, con
+push ed email abilitati; la disponibilita' effettiva dei canali dipende dalla
+configurazione e dall'esecuzione del worker, quindi l'invio non e' immediato.
+Il worker usa l'email_unipa nell'anagrafica, non l'email di accesso.
+L'apertura del sondaggio non invia notifiche.
+
+La data confermata e' registrata nel campo di mentoraggi scelto dal proponente,
+usando la data nel fuso Europe/Rome. L'annullamento non cancella tale campo.
+
 Infine:
 14_verify.sql
 

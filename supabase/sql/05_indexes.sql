@@ -24,8 +24,6 @@ CREATE INDEX IF NOT EXISTS house_of_mentore_data_idx ON public.house_of_mentore 
 -- house_of_mentore_opzioni_id_evento_unique: creato automaticamente dal relativo constraint.
 CREATE INDEX IF NOT EXISTS house_of_mentore_opzioni_ordine_idx ON public.house_of_mentore_opzioni USING btree (evento_id, ordine_visualizzazione);
 -- house_of_mentore_opzioni_pkey: creato automaticamente dal relativo constraint.
--- import_insegnamenti_pkey: creato automaticamente dal relativo constraint.
--- import_partecipanti_pkey: creato automaticamente dal relativo constraint.
 CREATE INDEX IF NOT EXISTS insegnamenti_docente_idx ON public.insegnamenti USING btree (docente_id);
 -- insegnamenti_pkey: creato automaticamente dal relativo constraint.
 CREATE INDEX IF NOT EXISTS mentoraggi_anno_accademico_idx ON public.mentoraggi USING btree (anno_accademico);

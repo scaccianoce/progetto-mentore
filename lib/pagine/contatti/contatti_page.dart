@@ -46,6 +46,7 @@ class _ContattiPageState extends State<ContattiPage> {
   );
 
   late final ContattiController _controller;
+  bool _mostraDettaglioMobile = false;
 
   bool get _partecipante => widget.sessione.ruolo == AppRole.participant;
 
@@ -116,13 +117,25 @@ class _ContattiPageState extends State<ContattiPage> {
                             ],
                           );
                         }
-                        return Column(
-                          children: <Widget>[
-                            Expanded(child: elenco),
-                            const Divider(height: 20),
-                            Expanded(child: dettaglio),
-                          ],
-                        );
+                        if (_mostraDettaglioMobile && selezionato != null) {
+                          return Column(
+                            children: <Widget>[
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  onPressed: () => setState(
+                                    () => _mostraDettaglioMobile = false,
+                                  ),
+                                  icon: const Icon(Icons.arrow_back),
+                                  label: const Text('Tutti i contatti'),
+                                ),
+                              ),
+                              Expanded(child: dettaglio),
+                            ],
+                          );
+                        }
+
+                        return elenco;
                       },
                     ),
             ),
@@ -151,7 +164,10 @@ class _ContattiPageState extends State<ContattiPage> {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           subtitle: Text(contatto['email_unipa']?.toString() ?? ''),
-          onTap: () => _controller.seleziona(contatto),
+          onTap: () {
+            _controller.seleziona(contatto);
+            setState(() => _mostraDettaglioMobile = true);
+          },
         );
       },
     ),

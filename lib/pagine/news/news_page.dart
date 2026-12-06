@@ -33,6 +33,7 @@ class _NewsPageState extends State<NewsPage> {
   ];
 
   late final NewsController controller;
+  bool _mostraDettaglioMobile = false;
 
   bool get _partecipante => widget.sessione.ruolo == AppRole.participant;
   bool get _puoGestire => widget.sessione.ruolo?.puoAmministrare ?? false;
@@ -159,13 +160,22 @@ class _NewsPageState extends State<NewsPage> {
           );
         }
 
-        return Column(
-          children: <Widget>[
-            SizedBox(height: 220, child: elenco),
-            const Divider(height: 20),
-            Expanded(child: dettaglio),
-          ],
-        );
+        if (_mostraDettaglioMobile && controller.selezionata != null) {
+          return Column(
+            children: <Widget>[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _mostraDettaglioMobile = false),
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Tutte le news'),
+                ),
+              ),
+              Expanded(child: dettaglio),
+            ],
+          );
+        }
+        return elenco;
       },
     );
   }
@@ -195,7 +205,10 @@ class _NewsPageState extends State<NewsPage> {
                   valoreAssente: 'Data non indicata',
                 ),
               ),
-              onTap: () => controller.seleziona(news),
+              onTap: () {
+                controller.seleziona(news);
+                setState(() => _mostraDettaglioMobile = true);
+              },
             );
           },
         ),

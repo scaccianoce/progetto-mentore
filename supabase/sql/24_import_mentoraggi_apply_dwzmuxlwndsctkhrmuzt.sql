@@ -1,6 +1,8 @@
 -- =============================================================================
 -- 24 - IMPORT MENTORAGGI (APPLY)
 -- Target: dwzmuxlwndsctkhrmuzt
+-- ARCHIVIATO: importazione completata; usa la staging rimossa dalla migration
+-- 20261205084600_drop_obsolete_import_tables.sql. Non rieseguire.
 --
 -- Usa i dati in public.import_mentoraggi_csv_20260918 per:
 -- - aggiornare public.mentoraggi

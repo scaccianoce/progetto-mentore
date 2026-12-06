@@ -144,12 +144,216 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              body: child,
+              body: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragEnd: (details) {
+                  final velocita = details.primaryVelocity ?? 0;
+                  if (velocita.abs() < 250) return;
+                  _cambiaSottopagina(
+                    context,
+                    percorso,
+                    avanti: velocita < 0,
+                  );
+                },
+                child: child,
+              ),
+              bottomNavigationBar: _NavigazioneMobile(
+                voci: voci,
+                percorso: percorso,
+              ),
             );
           },
         );
       },
       child: widget.contenuto,
+    );
+  }
+
+  void _cambiaSottopagina(
+    BuildContext context,
+    String percorso, {
+    required bool avanti,
+  }) {
+    final gruppo = _gruppoPerPercorso(percorso);
+    if (gruppo.length < 2) return;
+
+    final indice = gruppo.indexWhere((voce) => percorso.startsWith(voce));
+    if (indice < 0) return;
+
+    final prossimo = (indice + (avanti ? 1 : -1)) % gruppo.length;
+    context.go(gruppo[prossimo < 0 ? gruppo.length - 1 : prossimo]);
+  }
+}
+
+class _NavigazioneMobile extends StatelessWidget {
+  const _NavigazioneMobile({required this.voci, required this.percorso});
+
+  final List<VoceMenu> voci;
+  final String percorso;
+
+  @override
+  Widget build(BuildContext context) {
+    final rapide = <_NavigazioneArea>[
+      const _NavigazioneArea(
+        titolo: 'News',
+        icona: Icons.newspaper_outlined,
+        percorsi: <String>['/news'],
+      ),
+      const _NavigazioneArea(
+        titolo: 'Notifiche',
+        icona: Icons.notifications_none_outlined,
+        percorsi: <String>['/notifiche'],
+      ),
+      const _NavigazioneArea(
+        titolo: 'Mentoraggio',
+        icona: Icons.groups_outlined,
+        percorsi: <String>['/mentee', '/mentore'],
+      ),
+      const _NavigazioneArea(
+        titolo: 'Comunità',
+        icona: Icons.explore_outlined,
+        percorsi: <String>['/eventi', '/house-of-mentore'],
+      ),
+      const _NavigazioneArea(
+        titolo: 'Impostazioni',
+        icona: Icons.settings_outlined,
+        percorsi: <String>[
+          '/profilo',
+          '/insegnamento',
+          '/risorse-mentoring',
+          '/contatti',
+        ],
+      ),
+    ];
+
+    if (rapide.length < 2) return const SizedBox.shrink();
+
+    final indice = rapide.indexWhere((area) => area.contiene(percorso));
+
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      elevation: 3,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 78,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              children: [
+                for (int index = 0; index < rapide.length; index++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: _VoceNavigazioneMobile(
+                      area: rapide[index],
+                      selezionata: index == indice,
+                      onTap: () => context.go(rapide[index].percorsi.first),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavigazioneArea {
+  const _NavigazioneArea({
+    required this.titolo,
+    required this.icona,
+    required this.percorsi,
+  });
+
+  final String titolo;
+  final IconData icona;
+  final List<String> percorsi;
+
+  bool contiene(String percorso) =>
+      percorsi.any((voce) => percorso.startsWith(voce));
+}
+
+List<String> _gruppoPerPercorso(String percorso) {
+  const gruppi = <List<String>>[
+    <String>['/news'],
+    <String>['/notifiche'],
+    <String>['/mentee', '/mentore'],
+    <String>['/eventi', '/house-of-mentore'],
+    <String>[
+      '/profilo',
+      '/insegnamento',
+      '/risorse-mentoring',
+      '/contatti',
+    ],
+  ];
+
+  for (final gruppo in gruppi) {
+    if (gruppo.any((voce) => percorso.startsWith(voce))) return gruppo;
+  }
+  return const <String>[];
+}
+
+class _VoceNavigazioneMobile extends StatelessWidget {
+  const _VoceNavigazioneMobile({
+    required this.area,
+    required this.selezionata,
+    required this.onTap,
+  });
+
+  final _NavigazioneArea area;
+  final bool selezionata;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colori = Theme.of(context).colorScheme;
+
+    return Semantics(
+      button: true,
+      selected: selezionata,
+      label: area.titolo,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          constraints: const BoxConstraints(minWidth: 88),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: selezionata
+                ? colori.primaryContainer
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                area.icona,
+                size: 23,
+                color: selezionata
+                    ? colori.onPrimaryContainer
+                    : colori.onSurfaceVariant,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                area.titolo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      fontWeight:
+                          selezionata ? FontWeight.w700 : FontWeight.w500,
+                      color: selezionata
+                          ? colori.onPrimaryContainer
+                          : colori.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -203,7 +407,7 @@ class _PannelloMenu extends StatelessWidget {
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              children: _creaVoci(context),
+              children: _creaVociContestuali(context),
             ),
           ),
           const Divider(height: 1),
@@ -262,6 +466,105 @@ class _PannelloMenu extends StatelessWidget {
           },
         ),
       );
+    }
+
+    return elementi;
+  }
+
+  List<Widget> _creaVociContestuali(BuildContext context) {
+    final elementi = <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+        child: Text(
+          'AREE PRINCIPALI',
+          style: Theme.of(context).textTheme.labelMedium,
+        ),
+      ),
+    ];
+
+    const aree = <_NavigazioneArea>[
+      _NavigazioneArea(
+        titolo: 'News',
+        icona: Icons.newspaper_outlined,
+        percorsi: <String>['/news'],
+      ),
+      _NavigazioneArea(
+        titolo: 'Notifiche',
+        icona: Icons.notifications_none_outlined,
+        percorsi: <String>['/notifiche'],
+      ),
+      _NavigazioneArea(
+        titolo: 'Mentoraggio',
+        icona: Icons.groups_outlined,
+        percorsi: <String>['/mentee', '/mentore'],
+      ),
+      _NavigazioneArea(
+        titolo: 'Comunità',
+        icona: Icons.explore_outlined,
+        percorsi: <String>['/eventi', '/house-of-mentore'],
+      ),
+      _NavigazioneArea(
+        titolo: 'Impostazioni',
+        icona: Icons.settings_outlined,
+        percorsi: <String>[
+          '/profilo',
+          '/insegnamento',
+          '/risorse-mentoring',
+          '/contatti',
+        ],
+      ),
+    ];
+
+    for (final area in aree) {
+      final primaVoce = voci.cast<VoceMenu?>().firstWhere(
+        (voce) => voce != null && area.percorsi.contains(voce.percorso),
+        orElse: () => null,
+      );
+      if (primaVoce == null) continue;
+
+      final attiva = area.contiene(percorso);
+      elementi.add(
+        ListTile(
+          leading: Icon(area.icona),
+          title: Text(
+            area.titolo,
+            style: TextStyle(fontWeight: attiva ? FontWeight.w700 : null),
+          ),
+          selected: attiva,
+          onTap: () => context.go(primaVoce.percorso),
+        ),
+      );
+    }
+
+    final gruppoAttivo = _gruppoPerPercorso(percorso);
+    if (gruppoAttivo.length > 1) {
+      elementi.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(32, 18, 16, 6),
+          child: Text(
+            'IN QUESTA AREA',
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+        ),
+      );
+      for (final percorsoGruppo in gruppoAttivo) {
+        final voce = voci.where((item) => item.percorso == percorsoGruppo);
+        if (voce.isEmpty) continue;
+        final item = voce.first;
+        elementi.add(
+          ListTile(
+            contentPadding: const EdgeInsets.only(left: 32, right: 16),
+            leading: Icon(item.icona, size: 20),
+            title: Text(item.titolo),
+            selected: percorso.startsWith(item.percorso),
+            onTap: () => context.go(item.percorso),
+          ),
+        );
+      }
+    }
+
+    if (percorso.startsWith('/gestione')) {
+      elementi.addAll(_creaVoci(context));
     }
 
     return elementi;

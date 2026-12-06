@@ -12,8 +12,6 @@ ALTER TABLE public."anni_accademici" ADD CONSTRAINT "anni_accademici_pkey" PRIMA
 ALTER TABLE public."eventi" ADD CONSTRAINT "eventi_pkey" PRIMARY KEY (id);
 ALTER TABLE public."house_of_mentore" ADD CONSTRAINT "house_of_mentore_pkey" PRIMARY KEY (id);
 ALTER TABLE public."house_of_mentore_opzioni" ADD CONSTRAINT "house_of_mentore_opzioni_pkey" PRIMARY KEY (id);
-ALTER TABLE public."import_insegnamenti" ADD CONSTRAINT "import_insegnamenti_pkey" PRIMARY KEY (id);
-ALTER TABLE public."import_partecipanti" ADD CONSTRAINT "import_partecipanti_pkey" PRIMARY KEY (id);
 ALTER TABLE public."insegnamenti" ADD CONSTRAINT "insegnamenti_pkey" PRIMARY KEY (id);
 ALTER TABLE public."mentoraggi" ADD CONSTRAINT "mentoraggi_pkey" PRIMARY KEY (id);
 ALTER TABLE public."mentoraggio_mentori" ADD CONSTRAINT "mentoraggio_mentori_pkey" PRIMARY KEY (mentoraggio_id, mentore_id, tipo);

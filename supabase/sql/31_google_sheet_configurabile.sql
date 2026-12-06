@@ -1,17 +1,8 @@
 -- ============================================================================
 -- 31 - CONFIGURAZIONE DINAMICA GOOGLE SHEET
--- Le sorgenti sono viste esplicitamente autorizzate e devono esporre una
--- colonna identificativa e una email. I secret sono conservati in Vault.
+-- La sorgente autorizzata e' una allow-list statica; le mappature sono
+-- conservate in JSONB. I secret sono conservati in Vault.
 -- ============================================================================
-
-create table if not exists public.google_sheet_sorgenti (
-  nome_view text primary key,
-  descrizione text not null,
-  campo_id_default text not null,
-  campo_email_default text not null default 'email_unipa',
-  attiva boolean not null default true,
-  created_at timestamptz not null default now()
-);
 
 create table if not exists public.google_sheet_configurazioni (
   id uuid primary key default gen_random_uuid(),
@@ -19,55 +10,26 @@ create table if not exists public.google_sheet_configurazioni (
   script_url text not null,
   sheet_url text not null,
   secret_vault_id uuid not null,
-  sorgente_view text not null references public.google_sheet_sorgenti(nome_view),
+  sorgente_view text not null,
   campo_id text not null,
   campo_email text not null,
+  mappature jsonb not null default '[]'::jsonb,
   attiva boolean not null default false,
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
-create table if not exists public.google_sheet_mappature (
-  id uuid primary key default gen_random_uuid(),
-  configurazione_id uuid not null
-    references public.google_sheet_configurazioni(id) on delete cascade,
-  campo_sorgente text not null,
-  colonna_google text not null,
-  ordine integer not null default 0,
-  created_at timestamptz not null default now(),
-  unique (configurazione_id, campo_sorgente),
-  unique (configurazione_id, colonna_google)
+  updated_at timestamptz not null default now(),
+  constraint google_sheet_configurazioni_mappature_array
+    check (jsonb_typeof(mappature) = 'array')
 );
 
 create unique index if not exists google_sheet_una_config_attiva_sorgente
   on public.google_sheet_configurazioni (sorgente_view)
   where attiva;
 
-alter table public.google_sheet_sorgenti enable row level security;
 alter table public.google_sheet_configurazioni enable row level security;
-alter table public.google_sheet_mappature enable row level security;
 
-revoke all on table public.google_sheet_sorgenti from public, anon, authenticated;
 revoke all on table public.google_sheet_configurazioni from public, anon, authenticated;
-revoke all on table public.google_sheet_mappature from public, anon, authenticated;
-grant all on table public.google_sheet_sorgenti to service_role;
 grant all on table public.google_sheet_configurazioni to service_role;
-grant all on table public.google_sheet_mappature to service_role;
-
-insert into public.google_sheet_sorgenti (
-  nome_view, descrizione, campo_id_default, campo_email_default
-) values (
-  'mentoraggi_google_sheet',
-  'Mentoraggi collegati al docente tramite email UniPa',
-  'mentoraggio_id',
-  'email_unipa'
-)
-on conflict (nome_view) do update set
-  descrizione = excluded.descrizione,
-  campo_id_default = excluded.campo_id_default,
-  campo_email_default = excluded.campo_email_default,
-  attiva = true;
 
 create or replace function public.google_sheet_sorgenti_elenco()
 returns jsonb
@@ -95,8 +57,14 @@ begin
         ), '[]'::jsonb)
       ) order by s.nome_view
     )
-    from public.google_sheet_sorgenti s
-    where s.attiva
+    from (
+      values (
+        'mentoraggi_google_sheet'::text,
+        'Mentoraggi collegati al docente tramite email UniPa'::text,
+        'mentoraggio_id'::text,
+        'email_unipa'::text
+      )
+    ) as s(nome_view, descrizione, campo_id_default, campo_email_default)
   ), '[]'::jsonb);
 end;
 $function$;
@@ -125,17 +93,7 @@ begin
         'attiva', c.attiva,
         'secret_configurato', c.secret_vault_id is not null,
         'updated_at', c.updated_at,
-        'mappature', coalesce((
-          select jsonb_agg(
-            jsonb_build_object(
-              'campo_sorgente', m.campo_sorgente,
-              'colonna_google', m.colonna_google,
-              'ordine', m.ordine
-            ) order by m.ordine, m.campo_sorgente
-          )
-          from public.google_sheet_mappature m
-          where m.configurazione_id = c.id
-        ), '[]'::jsonb)
+        'mappature', c.mappature
       ) order by c.nome
     )
     from public.google_sheet_configurazioni c
@@ -165,6 +123,11 @@ declare
   v_secret_id uuid;
   v_mappa jsonb;
   v_ordine integer := 0;
+  v_campo_sorgente text;
+  v_colonna_google text;
+  v_campi_sorgente text[] := ARRAY[]::text[];
+  v_colonne_google text[] := ARRAY[]::text[];
+  v_mappature_normalizzate jsonb := '[]'::jsonb;
 begin
   if not public.app_owner(auth.uid()) then
     raise exception 'Operazione riservata al proprietario';
@@ -194,10 +157,7 @@ begin
      or p_campo_email is null or p_campo_email = '' then
     raise exception 'Sorgente, campo identificativo ed email sono obbligatori';
   end if;
-  if not exists (
-    select 1 from public.google_sheet_sorgenti
-    where nome_view = p_sorgente_view and attiva
-  ) then
+  if p_sorgente_view <> 'mentoraggi_google_sheet' then
     raise exception 'Sorgente non autorizzata';
   end if;
   if not exists (
@@ -211,10 +171,54 @@ begin
   ) then
     raise exception 'Campo identificativo o email non valido';
   end if;
-  if jsonb_typeof(coalesce(p_mappature, '[]'::jsonb)) <> 'array'
-     or jsonb_array_length(coalesce(p_mappature, '[]'::jsonb)) = 0 then
+  if jsonb_typeof(coalesce(p_mappature, '[]'::jsonb)) <> 'array' then
+    raise exception 'Formato delle corrispondenze non valido';
+  end if;
+  if jsonb_array_length(coalesce(p_mappature, '[]'::jsonb)) = 0 then
     raise exception 'Aggiungere almeno una corrispondenza';
   end if;
+
+  for v_mappa in select value from jsonb_array_elements(p_mappature)
+  loop
+    if jsonb_typeof(v_mappa) <> 'object' then
+      raise exception 'Formato corrispondenza non valido';
+    end if;
+
+    v_campo_sorgente := nullif(btrim(v_mappa->>'campo_sorgente'), '');
+    v_colonna_google := nullif(btrim(v_mappa->>'colonna_google'), '');
+
+    if v_campo_sorgente is null then
+      raise exception 'Campo sorgente obbligatorio';
+    end if;
+    if v_colonna_google is null then
+      raise exception 'Nome colonna Google obbligatorio';
+    end if;
+    if v_campo_sorgente = any(v_campi_sorgente) then
+      raise exception 'Campo sorgente duplicato: %', v_campo_sorgente;
+    end if;
+    if v_colonna_google = any(v_colonne_google) then
+      raise exception 'Colonna Google duplicata: %', v_colonna_google;
+    end if;
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = 'public'
+        and table_name = p_sorgente_view
+        and column_name = v_campo_sorgente
+    ) then
+      raise exception 'Campo sorgente non valido: %', v_campo_sorgente;
+    end if;
+
+    v_campi_sorgente := array_append(v_campi_sorgente, v_campo_sorgente);
+    v_colonne_google := array_append(v_colonne_google, v_colonna_google);
+    v_mappature_normalizzate := v_mappature_normalizzate || jsonb_build_array(
+      jsonb_build_object(
+        'campo_sorgente', v_campo_sorgente,
+        'colonna_google', v_colonna_google,
+        'ordine', v_ordine
+      )
+    );
+    v_ordine := v_ordine + 1;
+  end loop;
 
   select secret_vault_id into v_secret_id
   from public.google_sheet_configurazioni where id = p_id;
@@ -232,10 +236,11 @@ begin
 
   insert into public.google_sheet_configurazioni (
     id, nome, script_url, sheet_url, secret_vault_id, sorgente_view,
-    campo_id, campo_email, attiva, created_by
+    campo_id, campo_email, mappature, attiva, created_by
   ) values (
     v_id, p_nome, p_script_url, p_sheet_url, v_secret_id, p_sorgente_view,
-    p_campo_id, p_campo_email, coalesce(p_attiva, false), auth.uid()
+    p_campo_id, p_campo_email, v_mappature_normalizzate,
+    coalesce(p_attiva, false), auth.uid()
   )
   on conflict (id) do update set
     nome = excluded.nome,
@@ -245,33 +250,9 @@ begin
     sorgente_view = excluded.sorgente_view,
     campo_id = excluded.campo_id,
     campo_email = excluded.campo_email,
+    mappature = excluded.mappature,
     attiva = excluded.attiva,
     updated_at = now();
-
-  delete from public.google_sheet_mappature where configurazione_id = v_id;
-  for v_mappa in select value from jsonb_array_elements(p_mappature)
-  loop
-    if not exists (
-      select 1 from information_schema.columns
-      where table_schema = 'public' and table_name = p_sorgente_view
-        and column_name = btrim(v_mappa->>'campo_sorgente')
-    ) then
-      raise exception 'Campo sorgente non valido: %', v_mappa->>'campo_sorgente';
-    end if;
-    if nullif(btrim(v_mappa->>'colonna_google'), '') is null then
-      raise exception 'Nome colonna Google obbligatorio';
-    end if;
-
-    insert into public.google_sheet_mappature (
-      configurazione_id, campo_sorgente, colonna_google, ordine
-    ) values (
-      v_id,
-      btrim(v_mappa->>'campo_sorgente'),
-      btrim(v_mappa->>'colonna_google'),
-      v_ordine
-    );
-    v_ordine := v_ordine + 1;
-  end loop;
 
   return v_id;
 end;
@@ -319,11 +300,10 @@ as $function$
     'mappature', coalesce((
       select jsonb_agg(
         jsonb_build_object(
-          'campo_sorgente', m.campo_sorgente,
-          'colonna_google', m.colonna_google
-        ) order by m.ordine
-      ) from public.google_sheet_mappature m
-      where m.configurazione_id = c.id
+          'campo_sorgente', m.value->>'campo_sorgente',
+          'colonna_google', m.value->>'colonna_google'
+        ) order by (m.value->>'ordine')::integer
+      ) from jsonb_array_elements(c.mappature) as m(value)
     ), '[]'::jsonb)
   )
   from public.google_sheet_configurazioni c

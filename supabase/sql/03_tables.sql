@@ -90,41 +90,6 @@ CREATE TABLE IF NOT EXISTS public."house_of_mentore_opzioni" (
   "ordine_visualizzazione" integer DEFAULT 0 NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS public."import_insegnamenti" (
-  "id" bigint NOT NULL GENERATED ALWAYS AS IDENTITY,
-  "email_docente" text NOT NULL,
-  "insegnamento" text NOT NULL,
-  "cfu" integer,
-  "cds" text,
-  "importato" boolean DEFAULT false NOT NULL,
-  "insegnamento_id" uuid,
-  "errore" text,
-  "created_at" timestamptz DEFAULT now() NOT NULL,
-  "imported_at" timestamptz,
-  "semestre" "public"."semestre_erogazione" NOT NULL,
-  "anno_erogazione" "public"."anno_erogazione",
-  "ore" integer,
-  "mentoraggio_id" uuid
-);
-
-CREATE TABLE IF NOT EXISTS public."import_partecipanti" (
-  "id" bigint NOT NULL GENERATED ALWAYS AS IDENTITY,
-  "email_unipa" text NOT NULL,
-  "cognome" text,
-  "nome" text,
-  "password_temporanea" text NOT NULL,
-  "importato" boolean DEFAULT false NOT NULL,
-  "user_id" uuid,
-  "errore" text,
-  "created_at" timestamptz DEFAULT now() NOT NULL,
-  "imported_at" timestamptz,
-  "dipartimento" text,
-  "cellulare" text,
-  "ufficio" text,
-  "ruolo_accademico" "public"."ruolo_accademico",
-  "fascia_eta" "public"."fascia_eta"
-);
-
 CREATE TABLE IF NOT EXISTS public."insegnamenti" (
   "id" uuid DEFAULT gen_random_uuid() NOT NULL,
   "docente_id" uuid NOT NULL,

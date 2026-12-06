@@ -67,6 +67,7 @@ class _MenteePageState extends State<MenteePage> {
   );
 
   late final MenteeController controller;
+  bool _mostraDettaglioMobile = false;
 
   /// Inizializza lo stato della pagina e avvia le operazioni iniziali necessarie.
   @override
@@ -126,13 +127,22 @@ class _MenteePageState extends State<MenteePage> {
                             ],
                           );
                         }
-                        return Column(
-                          children: <Widget>[
-                            Expanded(flex: 1, child: elenco),
-                            const Divider(height: 20),
-                            Expanded(flex: 2, child: dettaglio),
-                          ],
-                        );
+                        if (_mostraDettaglioMobile && controller.selezionato != null) {
+                          return Column(
+                            children: <Widget>[
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  onPressed: () => setState(() => _mostraDettaglioMobile = false),
+                                  icon: const Icon(Icons.arrow_back),
+                                  label: const Text('Tutti i mentoraggi'),
+                                ),
+                              ),
+                              Expanded(child: dettaglio),
+                            ],
+                          );
+                        }
+                        return elenco;
                       },
                     ),
             ),
@@ -165,7 +175,10 @@ class _MenteePageState extends State<MenteePage> {
             '${percorso.mentoraggio['anno_accademico'] ?? ''}'
             '${percorso.annoCorrente ? ' · corrente' : ' · storico'}',
           ),
-          onTap: () => controller.seleziona(percorso),
+          onTap: () {
+            controller.seleziona(percorso);
+            setState(() => _mostraDettaglioMobile = true);
+          },
         );
       },
     ),

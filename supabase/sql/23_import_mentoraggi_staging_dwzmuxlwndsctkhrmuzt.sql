@@ -1,32 +1,11 @@
 -- ==========================================================================
 -- 23 - IMPORT MENTORAGGI (STAGING)
 -- Target: dwzmuxlwndsctkhrmuzt
---
--- 1) Esegui questo script sul DB target.
--- 2) Carica il CSV locale in questa tabella staging (vedi comando psql sotto).
--- 3) Esegui poi 24_import_mentoraggi_apply_dwzmuxlwndsctkhrmuzt.sql.
+-- ARCHIVIATO: importazione completata. I passi e i comandi seguenti sono
+-- conservati come riferimento storico; non eseguirli.
+-- La migration 20261205084600_drop_obsolete_import_tables.sql rimuove
+-- questa tabella e gli eventuali dati residui.
 -- ==========================================================================
-
-BEGIN;
-
-CREATE TABLE IF NOT EXISTS public.import_mentoraggi_csv_20260918 (
-  id_email text,
-  data_inizio_corso text,
-  data_fine_corso text,
-  giorni_orari text,
-  numero_studenti_attesi text,
-  tipologia_aula text,
-  note text,
-  link_questionario text,
-  email_mentore_1 text,
-  email_mentore_2 text,
-  email_mentore_senior text,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-TRUNCATE TABLE public.import_mentoraggi_csv_20260918;
-
-COMMIT;
 
 -- --------------------------------------------------------------------------
 -- Caricamento CSV da terminale (esempio)

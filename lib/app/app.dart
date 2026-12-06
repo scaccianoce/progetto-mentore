@@ -61,25 +61,66 @@ class _MentoreAppState extends State<MentoreApp> {
     // );
 
     final base = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF1565C0),
+      seedColor: const Color(0xFF2457A6),
       brightness: Brightness.light,
     );
 
     final tema = ThemeData(
       useMaterial3: true,
       colorScheme: base.copyWith(
-        surface: const Color(0xFFF7F9FC),
+        surface: const Color(0xFFF8FAFD),
         surfaceContainerLowest: const Color(0xFFFFFFFF),
-        surfaceContainerLow: const Color(0xFFF1F5FB),
-        surfaceContainer: const Color(0xFFE9F0FA),
-        surfaceContainerHigh: const Color(0xFFE1EBF8),
+        surfaceContainerLow: const Color(0xFFF1F5FA),
+        surfaceContainer: const Color(0xFFE8EFF8),
+        surfaceContainerHigh: const Color(0xFFDCE7F5),
       ),
       cardTheme: CardThemeData(
-        color: const Color(0xFFF1F5FB),
+        color: Colors.white,
         elevation: 0,
         shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: Color(0xFFE1E8F2)),
+        ),
+      ),
+      scaffoldBackgroundColor: const Color(0xFFF8FAFD),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xFFF8FAFD),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: Color(0xFF16233A),
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFFD7E3F4)),
+          borderSide: const BorderSide(color: Color(0xFFDCE4EF)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFDCE4EF)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFF2457A6), width: 2),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
       ),
       dialogTheme: const DialogThemeData(backgroundColor: Color(0xFFFBFDFF)),

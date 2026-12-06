@@ -184,31 +184,7 @@ set search_path = '';
 
 
 -- ============================================================
--- 1. PRIVILEGI SQL
--- ============================================================
-
-grant select, insert, update, delete
-on table public.import_insegnamenti
-to authenticated;
-
-grant select, insert, update, delete
-on table public.import_partecipanti
-to authenticated;
-
-
--- ============================================================
--- 2. ATTIVA RLS
--- ============================================================
-
-alter table public.import_insegnamenti
-enable row level security;
-
-alter table public.import_partecipanti
-enable row level security;
-
-
--- ============================================================
--- 3. FUNZIONE: UTENTE CORRENTE E' OWNER?
+-- FUNZIONE: UTENTE CORRENTE E' OWNER?
 -- ============================================================
 
 create or replace function public.app_is_owner()
@@ -232,47 +208,6 @@ from public;
 
 grant execute
 on function public.app_is_owner()
-to authenticated;
-
-
--- ============================================================
--- 4. POLICY import_insegnamenti
--- ============================================================
-
-create policy import_insegnamenti_owner_all
-on public.import_insegnamenti
-for all
-to authenticated
-using (
-  public.app_is_owner()
-)
-with check (
-  public.app_is_owner()
-);
-
-
--- ============================================================
--- 5. POLICY import_partecipanti
--- ============================================================
-
-create policy import_partecipanti_owner_all
-on public.import_partecipanti
-for all
-to authenticated
-using (
-  public.app_is_owner()
-)
-with check (
-  public.app_is_owner()
-);
-
-
-grant select, insert, update, delete
-on table public.import_insegnamenti
-to authenticated;
-
-grant select, insert, update, delete
-on table public.import_partecipanti
 to authenticated;
 
 

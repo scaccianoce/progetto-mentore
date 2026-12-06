@@ -95,6 +95,7 @@ class _MentorePageState extends State<MentorePage> {
 
   late final MentoreController controller;
   late final QuestionarioPubblicoController questionariController;
+  bool _mostraDettaglioMobile = false;
 
   Iterable<PercorsoMentore> get _percorsiPrecedenti =>
       controller.percorsi.where((percorso) => !percorso.annoCorrente);
@@ -167,13 +168,22 @@ class _MentorePageState extends State<MentorePage> {
                             ],
                           );
                         }
-                        return Column(
-                          children: <Widget>[
-                            Expanded(flex: 1, child: elenco),
-                            const Divider(height: 20),
-                            Expanded(flex: 2, child: dettaglio),
-                          ],
-                        );
+                        if (_mostraDettaglioMobile && controller.selezionato != null) {
+                          return Column(
+                            children: <Widget>[
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  onPressed: () => setState(() => _mostraDettaglioMobile = false),
+                                  icon: const Icon(Icons.arrow_back),
+                                  label: const Text('Tutti i mentoraggi'),
+                                ),
+                              ),
+                              Expanded(child: dettaglio),
+                            ],
+                          );
+                        }
+                        return elenco;
                       },
                     ),
             ),
@@ -207,7 +217,10 @@ class _MentorePageState extends State<MentorePage> {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           subtitle: Text('$docente · $anno · ${percorso.mioRuolo}'),
-          onTap: () => controller.seleziona(percorso),
+          onTap: () {
+            controller.seleziona(percorso);
+            setState(() => _mostraDettaglioMobile = true);
+          },
         );
       },
     ),

@@ -42,6 +42,7 @@ class _EventiPageState extends State<EventiPage> {
 
   late final EventiController controller;
   late final QuestionarioRisultatiController risultatiController;
+  bool _mostraDettaglioMobile = false;
 
   bool get _partecipante => widget.sessione.ruolo == AppRole.participant;
 
@@ -186,13 +187,22 @@ class _EventiPageState extends State<EventiPage> {
                             ],
                           );
                         }
-                        return Column(
-                          children: <Widget>[
-                            SizedBox(height: 220, child: elenco),
-                            const Divider(height: 20),
-                            Expanded(child: dettaglio),
-                          ],
-                        );
+                        if (_mostraDettaglioMobile && selezionato != null) {
+                          return Column(
+                            children: <Widget>[
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  onPressed: () => setState(() => _mostraDettaglioMobile = false),
+                                  icon: const Icon(Icons.arrow_back),
+                                  label: const Text('Tutti gli eventi'),
+                                ),
+                              ),
+                              Expanded(child: dettaglio),
+                            ],
+                          );
+                        }
+                        return elenco;
                       },
                     ),
             ),
@@ -225,7 +235,10 @@ class _EventiPageState extends State<EventiPage> {
           trailing: controller.iscritto(id)
               ? const Icon(Icons.check_circle, color: Colors.green)
               : null,
-          onTap: () => controller.seleziona(evento),
+          onTap: () {
+            controller.seleziona(evento);
+            setState(() => _mostraDettaglioMobile = true);
+          },
         );
       },
     ),

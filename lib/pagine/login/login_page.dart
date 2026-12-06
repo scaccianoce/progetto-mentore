@@ -43,7 +43,33 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final temaLogin = Theme.of(context).copyWith(
+      cardTheme: CardThemeData(
+        color: const Color(0xFFF1F5FB),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: Color(0xFFD7E3F4)),
+        ),
+      ),
+      inputDecorationTheme: const InputDecorationTheme(
+        filled: false,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: Size.zero,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(4)),
+          ),
+        ),
+      ),
+    );
+
+    return Theme(
+      data: temaLogin,
+      child: Scaffold(
       body: SafeArea(
         minimum: const EdgeInsets.all(24),
         child: Center(
@@ -146,6 +172,7 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

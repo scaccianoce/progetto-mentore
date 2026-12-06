@@ -68,24 +68,6 @@ GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "pu
 REVOKE ALL PRIVILEGES ON TABLE "public"."house_of_mentore_opzioni" FROM service_role;
 GRANT REFERENCES, TRIGGER, TRUNCATE ON TABLE "public"."house_of_mentore_opzioni" TO service_role;
 
-REVOKE ALL PRIVILEGES ON TABLE "public"."import_insegnamenti" FROM anon;
-GRANT REFERENCES, TRIGGER, TRUNCATE ON TABLE "public"."import_insegnamenti" TO anon;
-
-REVOKE ALL PRIVILEGES ON TABLE "public"."import_insegnamenti" FROM authenticated;
-GRANT REFERENCES, TRIGGER, TRUNCATE ON TABLE "public"."import_insegnamenti" TO authenticated;
-
-REVOKE ALL PRIVILEGES ON TABLE "public"."import_insegnamenti" FROM service_role;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."import_insegnamenti" TO service_role;
-
-REVOKE ALL PRIVILEGES ON TABLE "public"."import_partecipanti" FROM anon;
-GRANT REFERENCES, TRIGGER, TRUNCATE ON TABLE "public"."import_partecipanti" TO anon;
-
-REVOKE ALL PRIVILEGES ON TABLE "public"."import_partecipanti" FROM authenticated;
-GRANT REFERENCES, TRIGGER, TRUNCATE ON TABLE "public"."import_partecipanti" TO authenticated;
-
-REVOKE ALL PRIVILEGES ON TABLE "public"."import_partecipanti" FROM service_role;
-GRANT DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."import_partecipanti" TO service_role;
-
 REVOKE ALL PRIVILEGES ON TABLE "public"."insegnamenti" FROM anon;
 GRANT REFERENCES, TRIGGER, TRUNCATE ON TABLE "public"."insegnamenti" TO anon;
 
