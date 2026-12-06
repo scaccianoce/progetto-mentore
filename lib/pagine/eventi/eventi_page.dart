@@ -204,36 +204,75 @@ class _EventiPageState extends State<EventiPage> {
   );
 
   /// Costruisce localmente l'elenco eventi.
-  Widget _elencoEventi() => Card(
-    color: Theme.of(context).colorScheme.surfaceContainerLow, // elenco
-    margin: EdgeInsets.zero,
-    clipBehavior: Clip.antiAlias,
-    child: ListView.separated(
-      itemCount: controller.eventi.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        final evento = controller.eventi[index];
-        final id = evento['id'].toString();
-        return ListTile(
-          selected: id == controller.eventoSelezionatoId,
-          title: Text(
-            evento['titolo']?.toString() ?? '',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          subtitle: Text(_data(evento['data_evento'])),
-          trailing: controller.iscritto(id)
-              ? const Icon(Icons.check_circle, color: Colors.green)
-              : null,
-          onTap: () {
-            controller.seleziona(evento);
-            setState(() => _mostraDettaglioMobile = true);
-          },
-        );
-      },
-    ),
-  );
+  Widget _elencoEventi() => ListView.separated(
+        padding: const EdgeInsets.only(bottom: 12),
+        itemCount: controller.eventi.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final evento = controller.eventi[index];
+          final id = evento['id'].toString();
+          final selezionato = id == controller.eventoSelezionatoId;
+          return Card(
+            margin: EdgeInsets.zero,
+            color: selezionato
+                ? Theme.of(context).colorScheme.primaryContainer
+                : Colors.white,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          evento['titolo']?.toString() ?? '',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                      ),
+                      if (controller.iscritto(id))
+                        const Icon(Icons.check_circle, color: Colors.green),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _anteprima(evento['descrizione']),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: <Widget>[
+                      Expanded(child: Text(_data(evento['data_evento']))),
+                      TextButton.icon(
+                        onPressed: () {
+                          controller.seleziona(evento);
+                          setState(() => _mostraDettaglioMobile = true);
+                        },
+                        icon: const Icon(Icons.arrow_forward, size: 18),
+                        label: const Text('Leggi di più'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+  String _anteprima(Object? valore) {
+    final testo = (valore?.toString() ?? '')
+        .replaceAll(RegExp(r'<[^>]*>'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (testo.isEmpty) return 'Apri l’evento per visualizzare i dettagli.';
+    return testo.length > 180 ? '${testo.substring(0, 180)}…' : testo;
+  }
 
 
   /// Costruisce il pannello di dettaglio.
