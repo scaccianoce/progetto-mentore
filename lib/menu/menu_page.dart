@@ -277,6 +277,24 @@ class _NavigazioneMobile extends StatelessWidget {
   }
 }
 
+Color _coloreNavigazione(BuildContext context, String percorso) {
+  final colori = Theme.of(context).colorScheme;
+  return switch (percorso) {
+    '/news' => colori.primary,
+    '/notifiche' => Colors.deepOrange,
+    '/mentee' => Colors.teal,
+    '/mentore' => Colors.indigo,
+    '/insegnamento' => Colors.amber.shade800,
+    '/risorse-mentoring' => Colors.purple,
+    '/eventi' => Colors.green.shade700,
+    '/house-of-mentore' => Colors.cyan.shade700,
+    '/contatti' => Colors.pink.shade700,
+    '/profilo' => Colors.blueGrey,
+    _ when percorso.startsWith('/gestione') => Colors.brown,
+    _ => colori.primary,
+  };
+}
+
 class _NavigazioneArea {
   const _NavigazioneArea({
     required this.titolo,
@@ -352,7 +370,7 @@ class _VoceNavigazioneMobile extends StatelessWidget {
                 size: 23,
                 color: selezionata
                     ? colori.onPrimaryContainer
-                    : colori.onSurfaceVariant,
+                    : _coloreNavigazione(context, area.percorsi.first),
               ),
               const SizedBox(height: 3),
               Text(
@@ -424,7 +442,9 @@ class _PannelloMenu extends StatelessWidget {
           Expanded(
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              children: _creaVociContestuali(context),
+              children: chiudiPrimaDiNavigare
+                  ? _creaVociContestuali(context)
+                  : _creaVociDesktop(context),
             ),
           ),
           const Divider(height: 1),
@@ -446,6 +466,43 @@ class _PannelloMenu extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  List<Widget> _creaVociDesktop(BuildContext context) {
+    final elementi = <Widget>[];
+    MenuSezione? sezionePrecedente;
+
+    for (final voce in voci) {
+      if (voce.sezione != sezionePrecedente) {
+        sezionePrecedente = voce.sezione;
+        if (voce.sezione.titolo.isNotEmpty) {
+          elementi.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+              child: Text(
+                voce.sezione.titolo,
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ),
+          );
+        }
+      }
+
+      elementi.add(
+        ListTile(
+          leading: Icon(
+            voce.icona,
+            color: _coloreNavigazione(context, voce.percorso),
+          ),
+          title: Text(voce.titolo),
+          trailing: _trailingVoce(context, voce),
+          selected: percorso.startsWith(voce.percorso),
+          onTap: () => context.go(voce.percorso),
+        ),
+      );
+    }
+
+    return elementi;
   }
 
   List<Widget> _creaVociContestuali(BuildContext context) {
@@ -502,7 +559,10 @@ class _PannelloMenu extends StatelessWidget {
       final attiva = area.contiene(percorso);
       elementi.add(
         ListTile(
-          leading: Icon(area.icona),
+          leading: Icon(
+            area.icona,
+            color: _coloreNavigazione(context, area.percorsi.first),
+          ),
           title: Text(
             area.titolo,
             style: TextStyle(fontWeight: attiva ? FontWeight.w700 : null),
@@ -531,7 +591,11 @@ class _PannelloMenu extends StatelessWidget {
         elementi.add(
           ListTile(
             contentPadding: const EdgeInsets.only(left: 32, right: 16),
-            leading: Icon(item.icona, size: 20),
+            leading: Icon(
+              item.icona,
+              size: 20,
+              color: _coloreNavigazione(context, item.percorso),
+            ),
             title: Text(item.titolo),
             selected: percorso.startsWith(item.percorso),
             onTap: () => context.go(item.percorso),
@@ -557,7 +621,10 @@ class _PannelloMenu extends StatelessWidget {
       elementi.addAll(
         gestione.map(
           (voce) => ListTile(
-            leading: Icon(voce.icona),
+            leading: Icon(
+              voce.icona,
+              color: _coloreNavigazione(context, voce.percorso),
+            ),
             title: Text(voce.titolo),
             selected: percorso.startsWith(voce.percorso),
             trailing: _trailingVoce(context, voce),

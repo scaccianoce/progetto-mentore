@@ -143,6 +143,15 @@ class _EventiPageState extends State<EventiPage> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
+            if (controller.puoGestire)
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: () => _apriEditor(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nuovo evento'),
+                ),
+              ),
             const SizedBox(height: 12),
             Expanded(
               child: controller.eventi.isEmpty

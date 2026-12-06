@@ -103,6 +103,17 @@ class _NewsPageState extends State<NewsPage> {
                     ),
                   ),
                 ],
+                if (_puoGestire)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      onPressed: controller.salvataggio
+                          ? null
+                          : () => _apriEditor(),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Nuova news'),
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 Expanded(child: _contenuto()),
               ],

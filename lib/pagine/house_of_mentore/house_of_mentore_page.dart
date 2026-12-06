@@ -118,6 +118,15 @@ class _HouseOfMentorePageState extends State<HouseOfMentorePage> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
+            if (controller.puoGestire)
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: () => _apriEditorEvento(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nuova iniziativa'),
+                ),
+              ),
             const SizedBox(height: 12),
             Expanded(
               child: controller.eventi.isEmpty
