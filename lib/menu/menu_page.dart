@@ -130,20 +130,24 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
 
             return Scaffold(
               appBar: AppBar(
-                title: Text(AppMenuController.titoloPercorso(percorso, ruolo)),
-                actions: <Widget>[
-                  if (const <String>{
-                    '/news',
-                    '/eventi',
-                    '/house-of-mentore',
-                    '/risorse-mentoring',
-                  }.contains(percorso))
-                    IconButton(
-                      tooltip: 'Aggiorna',
-                      onPressed: () => GoRouter.of(context).refresh(),
-                      icon: const Icon(Icons.refresh),
-                    ),
-                ],
+                title: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(AppMenuController.titoloPercorso(percorso, ruolo)),
+                    if (const <String>{
+                      '/news',
+                      '/eventi',
+                      '/house-of-mentore',
+                      '/risorse-mentoring',
+                    }.contains(percorso))
+                      IconButton(
+                        tooltip: 'Aggiorna',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => GoRouter.of(context).refresh(),
+                        icon: const Icon(Icons.refresh),
+                      ),
+                  ],
+                ),
               ),
               drawer: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(8, 8, 8, 12),
@@ -444,46 +448,6 @@ class _PannelloMenu extends StatelessWidget {
     );
   }
 
-  List<Widget> _creaVoci(BuildContext context) {
-    final List<Widget> elementi = <Widget>[];
-    MenuSezione? sezionePrecedente;
-
-    for (final VoceMenu voce in voci) {
-      if (voce.sezione != sezionePrecedente) {
-        sezionePrecedente = voce.sezione;
-
-        if (voce.sezione.titolo.isNotEmpty) {
-          elementi.add(
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
-              child: Text(
-                voce.sezione.titolo,
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ),
-          );
-        }
-      }
-
-      elementi.add(
-        ListTile(
-          leading: Icon(voce.icona),
-          title: Text(voce.titolo),
-          trailing: _trailingVoce(context, voce),
-          selected: percorso.startsWith(voce.percorso),
-          onTap: () {
-            if (chiudiPrimaDiNavigare) {
-              Navigator.of(context).pop();
-            }
-            context.go(voce.percorso);
-          },
-        ),
-      );
-    }
-
-    return elementi;
-  }
-
   List<Widget> _creaVociContestuali(BuildContext context) {
     final elementi = <Widget>[
       Padding(
@@ -576,8 +540,36 @@ class _PannelloMenu extends StatelessWidget {
       }
     }
 
-    if (percorso.startsWith('/gestione')) {
-      elementi.addAll(_creaVoci(context));
+    final gestione = voci
+        .where((voce) => voce.sezione == MenuSezione.gestione)
+        .toList(growable: false);
+    if (gestione.isNotEmpty) {
+      elementi.add(const Divider(height: 24));
+      elementi.add(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+          child: Text(
+            'GESTIONE',
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+        ),
+      );
+      elementi.addAll(
+        gestione.map(
+          (voce) => ListTile(
+            leading: Icon(voce.icona),
+            title: Text(voce.titolo),
+            selected: percorso.startsWith(voce.percorso),
+            trailing: _trailingVoce(context, voce),
+            onTap: () {
+              if (chiudiPrimaDiNavigare) {
+                Navigator.of(context).pop();
+              }
+              context.go(voce.percorso);
+            },
+          ),
+        ),
+      );
     }
 
     return elementi;
