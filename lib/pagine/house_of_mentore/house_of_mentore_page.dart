@@ -111,27 +111,6 @@ class _HouseOfMentorePageState extends State<HouseOfMentorePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    'House of Mentore',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Aggiorna',
-                  onPressed: controller.carica,
-                  icon: const Icon(Icons.refresh),
-                ),
-                if (controller.puoGestire)
-                  FilledButton.icon(
-                    onPressed: () => _apriEditorEvento(),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Nuovo'),
-                  ),
-              ],
-            ),
             if (controller.errore != null) ...<Widget>[
               const SizedBox(height: 8),
               Text(

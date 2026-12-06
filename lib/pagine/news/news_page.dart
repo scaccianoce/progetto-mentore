@@ -94,7 +94,6 @@ class _NewsPageState extends State<NewsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _intestazione(),
                 if (controller.errore != null) ...<Widget>[
                   const SizedBox(height: 8),
                   Text(
@@ -110,29 +109,6 @@ class _NewsPageState extends State<NewsPage> {
             ),
           );
         },
-      );
-
-  /// Costruisce l'intestazione e le azioni principali della pagina.
-  Widget _intestazione() => Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              'News',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-          ),
-          IconButton(
-            tooltip: 'Aggiorna',
-            onPressed: controller.caricamento ? null : controller.carica,
-            icon: const Icon(Icons.refresh),
-          ),
-          if (_puoGestire)
-            FilledButton.icon(
-              onPressed: controller.salvataggio ? null : () => _apriEditor(),
-              icon: const Icon(Icons.add),
-              label: const Text('Nuova'),
-            ),
-        ],
       );
 
   /// Costruisce il layout elenco/dettaglio responsive della pagina News.

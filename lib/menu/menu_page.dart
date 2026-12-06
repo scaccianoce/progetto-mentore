@@ -131,6 +131,19 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
             return Scaffold(
               appBar: AppBar(
                 title: Text(AppMenuController.titoloPercorso(percorso, ruolo)),
+                actions: <Widget>[
+                  if (const <String>{
+                    '/news',
+                    '/eventi',
+                    '/house-of-mentore',
+                    '/risorse-mentoring',
+                  }.contains(percorso))
+                    IconButton(
+                      tooltip: 'Aggiorna',
+                      onPressed: () => GoRouter.of(context).refresh(),
+                      icon: const Icon(Icons.refresh),
+                    ),
+                ],
               ),
               drawer: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(8, 8, 8, 12),

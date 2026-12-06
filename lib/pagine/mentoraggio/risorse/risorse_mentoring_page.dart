@@ -48,29 +48,15 @@ class _RisorseMentoringPageState extends State<RisorseMentoringPage> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Risorse per il mentoring',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
+              if (controller.puoGestire)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.icon(
+                    onPressed: controller.salvataggio ? null : _caricaNuovo,
+                    icon: const Icon(Icons.upload_file_outlined),
+                    label: const Text('Carica materiale'),
                   ),
-                  IconButton(
-                    tooltip: 'Aggiorna',
-                    onPressed: controller.caricamento ? null : controller.carica,
-                    icon: const Icon(Icons.refresh),
-                  ),
-                  if (controller.puoGestire) ...[
-                    const SizedBox(width: 8),
-                    FilledButton.icon(
-                      onPressed: controller.salvataggio ? null : _caricaNuovo,
-                      icon: const Icon(Icons.upload_file_outlined),
-                      label: const Text('Carica materiale'),
-                    ),
-                  ],
-                ],
-              ),
+                ),
               const SizedBox(height: 8),
               const Text(
                 'Documenti e materiali condivisi per le attività del Progetto Mentore.',

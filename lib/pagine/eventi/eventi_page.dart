@@ -136,24 +136,6 @@ class _EventiPageState extends State<EventiPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text('Eventi', style: Theme.of(context).textTheme.headlineSmall),
-                ),
-                IconButton(
-                  tooltip: 'Aggiorna',
-                  onPressed: controller.carica,
-                  icon: const Icon(Icons.refresh),
-                ),
-                if (controller.puoGestire)
-                  FilledButton.icon(
-                    onPressed: () => _apriEditor(),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Nuovo'),
-                  ),
-              ],
-            ),
             if (controller.errore != null) ...<Widget>[
               const SizedBox(height: 8),
               Text(
