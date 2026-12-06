@@ -130,10 +130,19 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
 
             return Scaffold(
               appBar: AppBar(
+                iconTheme: IconThemeData(
+                  color: _coloreNavigazione(context, percorso),
+                ),
                 title: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text(AppMenuController.titoloPercorso(percorso, ruolo)),
+                    Text(
+                      AppMenuController.titoloPercorso(percorso, ruolo),
+                      style: Theme.of(context).appBarTheme.titleTextStyle
+                          ?.copyWith(
+                            color: _coloreNavigazione(context, percorso),
+                          ),
+                    ),
                     if (const <String>{
                       '/news',
                       '/eventi',
@@ -145,6 +154,7 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                         visualDensity: VisualDensity.compact,
                         onPressed: () => GoRouter.of(context).refresh(),
                         icon: const Icon(Icons.refresh),
+                        color: _coloreNavigazione(context, percorso),
                       ),
                   ],
                 ),
@@ -344,6 +354,7 @@ class _VoceNavigazioneMobile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colori = Theme.of(context).colorScheme;
+    final accent = _coloreNavigazione(context, area.percorsi.first);
 
     return Semantics(
       button: true,
@@ -358,7 +369,7 @@ class _VoceNavigazioneMobile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           decoration: BoxDecoration(
             color: selezionata
-                ? colori.primaryContainer
+                ? accent.withValues(alpha: 0.14)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
           ),
@@ -368,9 +379,7 @@ class _VoceNavigazioneMobile extends StatelessWidget {
               Icon(
                 area.icona,
                 size: 23,
-                color: selezionata
-                    ? colori.onPrimaryContainer
-                    : _coloreNavigazione(context, area.percorsi.first),
+                color: accent,
               ),
               const SizedBox(height: 3),
               Text(
@@ -380,9 +389,7 @@ class _VoceNavigazioneMobile extends StatelessWidget {
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       fontWeight:
                           selezionata ? FontWeight.w700 : FontWeight.w500,
-                      color: selezionata
-                          ? colori.onPrimaryContainer
-                          : colori.onSurfaceVariant,
+                      color: selezionata ? accent : colori.onSurfaceVariant,
                     ),
               ),
             ],
