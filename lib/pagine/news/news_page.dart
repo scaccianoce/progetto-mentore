@@ -94,6 +94,8 @@ class _NewsPageState extends State<NewsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                _heroNews(),
+                const SizedBox(height: 16),
                 if (controller.errore != null) ...<Widget>[
                   const SizedBox(height: 8),
                   Text(
@@ -121,6 +123,56 @@ class _NewsPageState extends State<NewsPage> {
           );
         },
       );
+
+  Widget _heroNews() {
+    final colori = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: colori.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 58,
+              height: 58,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: colori.surface,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Image.asset(
+                AppBranding.logoAssetWOtext,
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Progetto Mentore per la Didattica',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: colori.onPrimaryContainer,
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'News, opportunità e aggiornamenti del tuo percorso di mentoring.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: colori.onPrimaryContainer,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// Costruisce il layout elenco/dettaglio responsive della pagina News.
   Widget _contenuto() {

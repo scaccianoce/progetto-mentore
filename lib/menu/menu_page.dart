@@ -168,19 +168,7 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              body: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onHorizontalDragEnd: (details) {
-                  final velocita = details.primaryVelocity ?? 0;
-                  if (velocita.abs() < 250) return;
-                  _cambiaSottopagina(
-                    context,
-                    percorso,
-                    avanti: velocita < 0,
-                  );
-                },
-                child: child,
-              ),
+              body: child,
               bottomNavigationBar: _NavigazioneMobile(
                 voci: voci,
                 percorso: percorso,
@@ -193,21 +181,6 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
     );
   }
 
-  void _cambiaSottopagina(
-    BuildContext context,
-    String percorso, {
-    required bool avanti,
-  }) {
-    final gruppo = _gruppoPerPercorso(percorso);
-    if (gruppo.length < 2) return;
-
-    final indice = gruppo.indexWhere((voce) => percorso.startsWith(voce));
-    if (indice < 0) return;
-
-    final prossimo = indice + (avanti ? 1 : -1);
-    if (prossimo < 0 || prossimo >= gruppo.length) return;
-    context.go(gruppo[prossimo]);
-  }
 }
 
 class _NavigazioneMobile extends StatelessWidget {
@@ -218,37 +191,28 @@ class _NavigazioneMobile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const percorsi = <String>[
+      '/news',
+      '/notifiche',
+      '/mentee',
+      '/mentore',
+      '/eventi',
+      '/house-of-mentore',
+      '/contatti',
+      '/risorse-mentoring',
+      '/profilo',
+      '/insegnamento',
+    ];
+
     final rapide = <_NavigazioneArea>[
-      const _NavigazioneArea(
-        titolo: 'News',
-        icona: Icons.newspaper_outlined,
-        percorsi: <String>['/news'],
-      ),
-      const _NavigazioneArea(
-        titolo: 'Notifiche',
-        icona: Icons.notifications_none_outlined,
-        percorsi: <String>['/notifiche'],
-      ),
-      const _NavigazioneArea(
-        titolo: 'Mentoraggio',
-        icona: Icons.groups_outlined,
-        percorsi: <String>['/mentee', '/mentore'],
-      ),
-      const _NavigazioneArea(
-        titolo: 'Comunità',
-        icona: Icons.explore_outlined,
-        percorsi: <String>['/eventi', '/house-of-mentore'],
-      ),
-      const _NavigazioneArea(
-        titolo: 'Impostazioni',
-        icona: Icons.settings_outlined,
-        percorsi: <String>[
-          '/profilo',
-          '/insegnamento',
-          '/risorse-mentoring',
-          '/contatti',
-        ],
-      ),
+      for (final percorsoVoce in percorsi)
+        for (final voce in voci)
+          if (voce.percorso == percorsoVoce)
+            _NavigazioneArea(
+              titolo: voce.titolo,
+              icona: voce.icona,
+              percorsi: <String>[voce.percorso],
+            ),
     ];
 
     if (rapide.length < 2) return const SizedBox.shrink();
