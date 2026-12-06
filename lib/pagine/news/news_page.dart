@@ -220,38 +220,76 @@ class _NewsPageState extends State<NewsPage> {
   }
 
   /// Costruisce localmente l'elenco delle news.
-  Widget _elencoNews() => Card(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-        child: ListView.separated(
-          itemCount: controller.news.length,
-          separatorBuilder: (_, _) => const Divider(height: 1),
-          itemBuilder: (context, index) {
-            final news = controller.news[index];
-            return ListTile(
-              selected: news['id']?.toString() ==
-                  controller.selezionata?['id']?.toString(),
-              title: Text(
-                news['titolo']?.toString() ?? '-',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+  Widget _elencoNews() => ListView.separated(
+        padding: const EdgeInsets.only(bottom: 12),
+        itemCount: controller.news.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final news = controller.news[index];
+          final selezionata = news['id']?.toString() ==
+              controller.selezionata?['id']?.toString();
+          return Card(
+            margin: EdgeInsets.zero,
+            color: selezionata
+                ? Theme.of(context).colorScheme.primaryContainer
+                : Colors.white,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    news['titolo']?.toString() ?? '-',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _anteprimaNews(news['testo']),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          formattaData(
+                            news['data_pubblicazione'],
+                            valoreAssente: 'Data non indicata',
+                          ),
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          controller.seleziona(news);
+                          setState(() => _mostraDettaglioMobile = true);
+                        },
+                        icon: const Icon(Icons.arrow_forward, size: 18),
+                        label: const Text('Leggi di più'),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              subtitle: Text(
-                formattaData(
-                  news['data_pubblicazione'],
-                  valoreAssente: 'Data non indicata',
-                ),
-              ),
-              onTap: () {
-                controller.seleziona(news);
-                setState(() => _mostraDettaglioMobile = true);
-              },
-            );
-          },
-        ),
+            ),
+          );
+        },
       );
+
+  String _anteprimaNews(Object? valore) {
+    final testo = (valore?.toString() ?? '')
+        .replaceAll(RegExp(r'<[^>]*>'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (testo.isEmpty) return 'Apri la news per visualizzare il contenuto.';
+    return testo.length > 180 ? '${testo.substring(0, 180)}…' : testo;
+  }
 
   /// Costruisce il dettaglio della news selezionata.
   Widget _dettaglio() {
