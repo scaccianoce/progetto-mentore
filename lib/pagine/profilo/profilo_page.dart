@@ -142,9 +142,11 @@ class _ProfiloPageState extends State<ProfiloPage> {
                         ],
                       );
                     }
-                    return Row(
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        Expanded(child: titolo),
+                        titolo,
+                        const SizedBox(height: 12),
                         pulsanti,
                       ],
                     );

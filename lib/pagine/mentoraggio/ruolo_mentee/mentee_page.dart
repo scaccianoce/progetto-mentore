@@ -223,10 +223,12 @@ class _MenteePageState extends State<MenteePage> {
                 ],
               );
             }
-            return Row(
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Expanded(child: titolo),
-                pulsante,
+                titolo,
+                const SizedBox(height: 12),
+                Align(alignment: Alignment.centerLeft, child: pulsante),
               ],
             );
           },

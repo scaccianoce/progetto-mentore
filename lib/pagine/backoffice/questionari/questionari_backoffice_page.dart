@@ -51,9 +51,21 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
-                  onPressed: () => _nuovoTemplate(context),
+                  onPressed: () => _nuovoTemplate(
+                    context,
+                    destinatario: 'partecipanti',
+                  ),
                   icon: const Icon(Icons.add),
-                  label: const Text('Nuovo template'),
+                  label: const Text('Partecipanti'),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () => _nuovoTemplate(
+                    context,
+                    destinatario: 'studenti',
+                  ),
+                  icon: const Icon(Icons.school_outlined),
+                  label: const Text('Studenti esterni'),
                 ),
               ],
             ),
@@ -184,8 +196,11 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
   }
 
   /// Avvia la creazione di template.
-  Future<void> _nuovoTemplate(BuildContext context) async {
-    await _editorTemplate(context, null);
+  Future<void> _nuovoTemplate(
+    BuildContext context, {
+    required String destinatario,
+  }) async {
+    await _editorTemplate(context, null, destinatarioIniziale: destinatario);
   }
 
   /// Gestisce la modifica di template.
@@ -199,15 +214,18 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
   /// Apre e gestisce l’editor del recordtemplate.
   Future<void> _editorTemplate(
     BuildContext context,
-    Map<String, dynamic>? iniziali,
-  ) async {
+    Map<String, dynamic>? iniziali, {
+    String? destinatarioIniziale,
+  }) async {
     final titolo = TextEditingController(
       text: iniziali?['titolo']?.toString() ?? '',
     );
     final descrizione = TextEditingController(
       text: iniziali?['descrizione']?.toString() ?? '',
     );
-    var destinatario = iniziali?['destinatario']?.toString() ?? 'partecipanti';
+    var destinatario = iniziali?['destinatario']?.toString() ??
+        destinatarioIniziale ??
+        'partecipanti';
     var attivo = iniziali?['attivo'] != false;
 
     final salva =

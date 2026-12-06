@@ -92,6 +92,14 @@ class _NotificheBackofficePageState extends State<NotificheBackofficePage> {
           minimum: const EdgeInsets.all(16),
           child: Column(
             children: <Widget>[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Notifiche',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ),
+              const SizedBox(height: 12),
               const TabBar(
                 tabs: <Widget>[
                   Tab(

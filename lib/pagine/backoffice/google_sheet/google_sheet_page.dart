@@ -118,11 +118,9 @@ class _GoogleSheetPageState extends State<GoogleSheetPage> {
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
-                      onPressed: _controller.sorgenti.isEmpty
-                          ? null
-                          : () => _apriEditor(),
+                      onPressed: () => _apriEditor(),
                       icon: const Icon(Icons.add),
-                      label: const Text('Nuova'),
+                      label: const Text('Nuova configurazione'),
                     ),
                   ],
                 ),

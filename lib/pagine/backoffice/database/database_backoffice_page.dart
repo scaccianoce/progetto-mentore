@@ -93,6 +93,8 @@ class _DatabaseBackofficePageState extends State<DatabaseBackofficePage> {
                 child: Text(
                   'Database diretto · solo owner',
                   style: TextStyle(fontWeight: FontWeight.bold),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               IconButton(
