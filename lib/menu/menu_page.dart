@@ -168,7 +168,20 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              body: child,
+              body: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragEnd: (details) {
+                  final velocita = details.primaryVelocity ?? 0;
+                  if (velocita.abs() < 250) return;
+                  _cambiaPaginaConSwipe(
+                    context,
+                    percorso,
+                    voci,
+                    avanti: velocita < 0,
+                  );
+                },
+                child: child,
+              ),
               bottomNavigationBar: _NavigazioneMobile(
                 voci: voci,
                 percorso: percorso,
@@ -179,6 +192,35 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
       },
       child: widget.contenuto,
     );
+  }
+
+  void _cambiaPaginaConSwipe(
+    BuildContext context,
+    String percorso,
+    List<VoceMenu> voci, {
+    required bool avanti,
+  }) {
+    const ordine = <String>[
+      '/news',
+      '/notifiche',
+      '/mentee',
+      '/mentore',
+      '/eventi',
+      '/house-of-mentore',
+      '/contatti',
+      '/risorse-mentoring',
+      '/profilo',
+      '/insegnamento',
+    ];
+    final disponibili = ordine
+        .where((voce) => voci.any((item) => item.percorso == voce))
+        .toList(growable: false);
+    final indice = disponibili.indexWhere((voce) => percorso.startsWith(voce));
+    if (indice < 0) return;
+
+    final prossimo = indice + (avanti ? 1 : -1);
+    if (prossimo < 0 || prossimo >= disponibili.length) return;
+    context.go(disponibili[prossimo]);
   }
 
 }

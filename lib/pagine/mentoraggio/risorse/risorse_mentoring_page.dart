@@ -52,6 +52,14 @@ class _RisorseMentoringPageState extends State<RisorseMentoringPage> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: Size.zero,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
                     onPressed: controller.salvataggio ? null : _caricaNuovo,
                     icon: const Icon(Icons.upload_file_outlined),
                     label: const Text('Carica materiale'),

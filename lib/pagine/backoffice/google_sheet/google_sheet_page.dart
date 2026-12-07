@@ -118,6 +118,14 @@ class _GoogleSheetPageState extends State<GoogleSheetPage> {
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
                       onPressed: () => _apriEditor(),
                       icon: const Icon(Icons.add),
                       label: const Text('Nuova configurazione'),

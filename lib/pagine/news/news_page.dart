@@ -109,6 +109,14 @@ class _NewsPageState extends State<NewsPage> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
                       onPressed: controller.salvataggio
                           ? null
                           : () => _apriEditor(),

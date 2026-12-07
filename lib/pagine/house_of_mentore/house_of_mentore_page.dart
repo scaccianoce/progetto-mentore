@@ -122,6 +122,14 @@ class _HouseOfMentorePageState extends State<HouseOfMentorePage> {
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: Size.zero,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
                   onPressed: () => _apriEditorEvento(),
                   icon: const Icon(Icons.add),
                   label: const Text('Nuova iniziativa'),

@@ -51,6 +51,14 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: Size.zero,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
                   onPressed: () => _nuovoTemplate(
                     context,
                     destinatario: 'partecipanti',
@@ -60,6 +68,14 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: Size.zero,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
                   onPressed: () => _nuovoTemplate(
                     context,
                     destinatario: 'studenti',
