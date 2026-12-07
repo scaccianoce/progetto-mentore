@@ -11,6 +11,7 @@ import 'menu_controller.dart';
 abstract final class MenuAzioni {
   static final Map<String, VoidCallback> primarie = <String, VoidCallback>{};
   static final Map<String, VoidCallback> secondarie = <String, VoidCallback>{};
+  static final Map<String, VoidCallback> aggiornamenti = <String, VoidCallback>{};
 }
 
 class MenuPage extends StatefulWidget {
@@ -162,7 +163,10 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                         minWidth: 40,
                         minHeight: 40,
                       ),
-                      onPressed: () => GoRouter.of(context).refresh(),
+                      onPressed: () {
+                        MenuAzioni.aggiornamenti[percorso]?.call();
+                        GoRouter.of(context).refresh();
+                      },
                       icon: const Icon(Icons.refresh),
                     ),
                   if ((ruolo == AppRole.owner || ruolo == AppRole.organizer) &&
@@ -184,21 +188,20 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                       icon: const Icon(Icons.add),
                     ),
                   if (percorso == '/profilo') ...<Widget>[
-                    if (MenuAzioni.secondarie['/profilo/password'] != null)
-                      IconButton(
-                        tooltip: 'Modifica password',
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 40,
-                          minHeight: 40,
-                        ),
-                        onPressed: () => MenuAzioni.secondarie[
-                          '/profilo/password'
-                        ]?.call(),
-                        icon: const Icon(Icons.password_outlined),
+                    IconButton(
+                      tooltip: 'Modifica password',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
                       ),
-                    if (MenuAzioni.secondarie['/profilo/modifica'] != null)
+                      onPressed: () => MenuAzioni.secondarie[
+                        '/profilo/password'
+                      ]?.call(),
+                      icon: const Icon(Icons.password_outlined),
+                    ),
+                    if (ruolo == AppRole.owner || ruolo == AppRole.organizer)
                       IconButton(
                         tooltip: 'Modifica profilo',
                         visualDensity: VisualDensity.compact,
@@ -207,9 +210,8 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                           minWidth: 40,
                           minHeight: 40,
                         ),
-                        onPressed: () => MenuAzioni.secondarie[
-                          '/profilo/modifica'
-                        ]?.call(),
+                        onPressed: () => MenuAzioni.secondarie['/profilo/modifica']
+                            ?.call(),
                         icon: const Icon(Icons.edit_outlined),
                       ),
                   ],

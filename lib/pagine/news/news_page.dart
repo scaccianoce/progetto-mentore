@@ -5,6 +5,7 @@ import '../../app/app_session_controller.dart';
 import '../../supporto/notifiche_automatiche_service.dart';
 import '../../supporto/utilita.dart';
 import '../../menu/menu_page.dart';
+import '../../ui/immagine_card_mentoring.dart';
 import '../../ui/dinamico_maschera.dart';
 import '../../ui/dinamico_schema.dart';
 import 'news_controller.dart';
@@ -86,35 +87,33 @@ class _NewsPageState extends State<NewsPage> {
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: controller,
-        builder: (context, _) {
-          if (controller.caricamento && controller.news.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
+    animation: controller,
+    builder: (context, _) {
+      if (controller.caricamento && controller.news.isEmpty) {
+        return const Center(child: CircularProgressIndicator());
+      }
 
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                _heroNews(),
-                const SizedBox(height: 16),
-                if (controller.errore != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  Text(
-                    controller.errore!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Expanded(child: _contenuto()),
-              ],
-            ),
-          );
-        },
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            _heroNews(),
+            const SizedBox(height: 16),
+            if (controller.errore != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                controller.errore!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Expanded(child: _contenuto()),
+          ],
+        ),
       );
+    },
+  );
 
   Widget _heroNews() {
     final colori = Theme.of(context).colorScheme;
@@ -146,16 +145,16 @@ class _NewsPageState extends State<NewsPage> {
                   Text(
                     'Progetto Mentore per la Didattica',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: colori.onPrimaryContainer,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      color: colori.onPrimaryContainer,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'News, opportunità e aggiornamenti del tuo percorso di mentoring.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: colori.onPrimaryContainer,
-                        ),
+                      color: colori.onPrimaryContainer,
+                    ),
                   ),
                 ],
               ),
@@ -197,7 +196,8 @@ class _NewsPageState extends State<NewsPage> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
-                  onPressed: () => setState(() => _mostraDettaglioMobile = false),
+                  onPressed: () =>
+                      setState(() => _mostraDettaglioMobile = false),
                   icon: const Icon(Icons.arrow_back),
                   label: const Text('Tutte le news'),
                 ),
@@ -213,62 +213,70 @@ class _NewsPageState extends State<NewsPage> {
 
   /// Costruisce localmente l'elenco delle news.
   Widget _elencoNews() => ListView.separated(
-        padding: const EdgeInsets.only(bottom: 12),
-        itemCount: controller.news.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final news = controller.news[index];
-          return Card(
-            margin: EdgeInsets.zero,
-            color: Colors.white,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    news['titolo']?.toString() ?? '-',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _anteprimaNews(news['testo']),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          formattaData(
-                            news['data_pubblicazione'],
-                            valoreAssente: 'Data non indicata',
+    padding: const EdgeInsets.only(bottom: 12),
+    itemCount: controller.news.length,
+    separatorBuilder: (_, _) => const SizedBox(height: 12),
+    itemBuilder: (context, index) {
+      final news = controller.news[index];
+      return Card(
+        margin: EdgeInsets.zero,
+        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(width: 72, child: ImmagineCardMentoring(indice: index)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      news['titolo']?.toString() ?? '-',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _anteprimaNews(news['testo']),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            formattaData(
+                              news['data_pubblicazione'],
+                              valoreAssente: 'Data non indicata',
+                            ),
+                            style: Theme.of(context).textTheme.labelMedium,
                           ),
-                          style: Theme.of(context).textTheme.labelMedium,
                         ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () {
-                          controller.seleziona(news);
-                          setState(() => _mostraDettaglioMobile = true);
-                        },
-                        icon: const Icon(Icons.arrow_forward, size: 18),
-                        label: const Text('Leggi di più'),
-                      ),
-                    ],
-                  ),
-                ],
+                        TextButton.icon(
+                          onPressed: () {
+                            controller.seleziona(news);
+                            setState(() => _mostraDettaglioMobile = true);
+                          },
+                          icon: const Icon(Icons.arrow_forward, size: 18),
+                          label: const Text('Leggi di più'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            ],
+          ),
+        ),
       );
+    },
+  );
 
   String _anteprimaNews(Object? valore) {
     final testo = (valore?.toString() ?? '')
@@ -291,41 +299,42 @@ class _NewsPageState extends State<NewsPage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                news['titolo']?.toString() ?? 'News',
-                style: Theme.of(context).textTheme.headlineSmall,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  news['titolo']?.toString() ?? 'News',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
               ),
-            ),
-            if (_puoGestire) ...<Widget>[
-              IconButton(
-                tooltip: 'Modifica',
-                onPressed: controller.salvataggio
-                    ? null
-                    : () => _apriEditor(esistente: news),
-                icon: const Icon(Icons.edit_outlined),
-              ),
-              IconButton(
-                tooltip: 'Elimina',
-                onPressed: controller.salvataggio
-                    ? null
-                    : () => _confermaEliminazione(news),
-                icon: const Icon(Icons.delete_outline),
-              ),
+              if (_puoGestire) ...<Widget>[
+                IconButton(
+                  tooltip: 'Modifica',
+                  onPressed: controller.salvataggio
+                      ? null
+                      : () => _apriEditor(esistente: news),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                IconButton(
+                  tooltip: 'Elimina',
+                  onPressed: controller.salvataggio
+                      ? null
+                      : () => _confermaEliminazione(news),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
             ],
-          ],
-        ),
-        const Divider(height: 32),
-        _campiNews(news),
+          ),
+          const Divider(height: 32),
+          _campiNews(news),
         ],
       ),
     );
   }
 
   /// Visualizza i campi nell'ordine deciso esclusivamente dalla pagina News.
-  Widget _campiNews(Map<String, dynamic> valori) => FutureBuilder<SchemaDatabase>(
+  Widget _campiNews(Map<String, dynamic> valori) =>
+      FutureBuilder<SchemaDatabase>(
         future: SchemaDatabase.carica(),
         builder: (context, snapshot) {
           final tabella = ConfigurazioneMaschere.applica(
@@ -392,8 +401,8 @@ class _NewsPageState extends State<NewsPage> {
             Text(
               formattaData(valore, valoreAssente: 'Data non indicata'),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -432,12 +441,15 @@ class _NewsPageState extends State<NewsPage> {
       context: context,
       configurazione: configurazioneModifica,
       partecipante: _partecipante,
-      valoriIniziali: esistente ??
+      valoriIniziali:
+          esistente ??
           <String, dynamic>{
             'titolo': '',
             'testo': null,
-            'data_pubblicazione':
-                DateTime.now().toIso8601String().split('T').first,
+            'data_pubblicazione': DateTime.now()
+                .toIso8601String()
+                .split('T')
+                .first,
             'attiva': true,
           },
       titolo: esistente == null ? 'Nuova news' : 'Modifica news',
@@ -457,7 +469,8 @@ class _NewsPageState extends State<NewsPage> {
             await NotificheAutomaticheService.inviaAnnoAccademico(
               annoAccademico: anno,
               titolo: 'Nuova news',
-              messaggio: salvato['titolo']?.toString() ??
+              messaggio:
+                  salvato['titolo']?.toString() ??
                   'E disponibile una nuova news.',
             );
           } catch (_) {
@@ -467,14 +480,14 @@ class _NewsPageState extends State<NewsPage> {
       }
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('News salvata.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('News salvata.')));
     } on AppException catch (errore) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errore.messaggio)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(errore.messaggio)));
     }
   }
 
@@ -502,14 +515,14 @@ class _NewsPageState extends State<NewsPage> {
     try {
       await controller.elimina(news);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('News eliminata.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('News eliminata.')));
     } on AppException catch (errore) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errore.messaggio)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(errore.messaggio)));
     }
   }
 }

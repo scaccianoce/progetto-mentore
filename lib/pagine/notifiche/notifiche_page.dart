@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../supporto/notifiche_push_service.dart';
 import '../../supporto/utilita.dart';
+import '../../menu/menu_page.dart';
 
 import 'notifiche_controller.dart';
 
@@ -25,6 +26,7 @@ class _NotifichePageState extends State<NotifichePage> {
   void initState() {
     super.initState();
     _controller = NotificheController();
+    MenuAzioni.aggiornamenti['/notifiche'] = _controller.carica;
     unawaited(_controller.carica());
     NotifichePushService.instance.aggiornamenti.addListener(_pushRicevuta);
   }
@@ -33,6 +35,7 @@ class _NotifichePageState extends State<NotifichePage> {
   @override
   void dispose() {
     NotifichePushService.instance.aggiornamenti.removeListener(_pushRicevuta);
+    MenuAzioni.aggiornamenti.remove('/notifiche');
     _controller.dispose();
     super.dispose();
   }
@@ -64,13 +67,6 @@ class _NotifichePageState extends State<NotifichePage> {
                   if (_controller.nonLette > 0)
                     Badge(label: Text('${_controller.nonLette}')),
                   const SizedBox(width: 8),
-                  IconButton(
-                    tooltip: 'Aggiorna',
-                    onPressed: _controller.caricamento
-                        ? null
-                        : _controller.carica,
-                    icon: const Icon(Icons.refresh),
-                  ),
                 ],
               ),
               const SizedBox(height: 8),

@@ -11,6 +11,7 @@ import '../../supporto/questionario_risultati_controller.dart';
 import '../../supporto/utilita.dart';
 import 'eventi_controller.dart';
 import '../../menu/menu_page.dart';
+import '../../ui/immagine_card_mentoring.dart';
 
 /// Pagina dedicata a eventi.
 class EventiPage extends StatefulWidget {
@@ -160,9 +161,9 @@ class _EventiPageState extends State<EventiPage> {
                             ? const Center(child: Text('Seleziona un evento.'))
                             : Card(
                                 margin: EdgeInsets.zero,
-                            color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHigh,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.surfaceContainerHigh,
                                 child: _dettaglio(selezionato),
                               );
                         if (constraints.maxWidth >= 800) {
@@ -180,7 +181,9 @@ class _EventiPageState extends State<EventiPage> {
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: TextButton.icon(
-                                  onPressed: () => setState(() => _mostraDettaglioMobile = false),
+                                  onPressed: () => setState(
+                                    () => _mostraDettaglioMobile = false,
+                                  ),
                                   icon: const Icon(Icons.arrow_back),
                                   label: const Text('Tutti gli eventi'),
                                 ),
@@ -201,62 +204,76 @@ class _EventiPageState extends State<EventiPage> {
 
   /// Costruisce localmente l'elenco eventi.
   Widget _elencoEventi() => ListView.separated(
-        padding: const EdgeInsets.only(bottom: 12),
-        itemCount: controller.eventi.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          final evento = controller.eventi[index];
-          final id = evento['id'].toString();
-          return Card(
-            margin: EdgeInsets.zero,
-            color: Colors.white,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          evento['titolo']?.toString() ?? '',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                        ),
-                      ),
-                      if (controller.iscritto(id))
-                        const Icon(Icons.check_circle, color: Colors.green),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _anteprima(evento['descrizione']),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: <Widget>[
-                      Expanded(child: Text(_data(evento['data_evento']))),
-                      TextButton.icon(
-                        onPressed: () {
-                          controller.seleziona(evento);
-                          setState(() => _mostraDettaglioMobile = true);
-                        },
-                        icon: const Icon(Icons.arrow_forward, size: 18),
-                        label: const Text('Leggi di più'),
-                      ),
-                    ],
-                  ),
-                ],
+    padding: const EdgeInsets.only(bottom: 12),
+    itemCount: controller.eventi.length,
+    separatorBuilder: (_, _) => const SizedBox(height: 12),
+    itemBuilder: (context, index) {
+      final evento = controller.eventi[index];
+      final id = evento['id'].toString();
+      return Card(
+        margin: EdgeInsets.zero,
+        color: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(
+                width: 72,
+                child: ImmagineCardMentoring(
+                  url: evento['locandina_url']?.toString(),
+                  indice: index,
+                ),
               ),
-            ),
-          );
-        },
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            evento['titolo']?.toString() ?? '',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        if (controller.iscritto(id))
+                          const Icon(Icons.check_circle, color: Colors.green),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _anteprima(evento['descrizione']),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: <Widget>[
+                        Expanded(child: Text(_data(evento['data_evento']))),
+                        TextButton.icon(
+                          onPressed: () {
+                            controller.seleziona(evento);
+                            setState(() => _mostraDettaglioMobile = true);
+                          },
+                          icon: const Icon(Icons.arrow_forward, size: 18),
+                          label: const Text('Leggi di più'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       );
+    },
+  );
 
   String _anteprima(Object? valore) {
     final testo = (valore?.toString() ?? '')
@@ -266,7 +283,6 @@ class _EventiPageState extends State<EventiPage> {
     if (testo.isEmpty) return 'Apri l’evento per visualizzare i dettagli.';
     return testo.length > 180 ? '${testo.substring(0, 180)}…' : testo;
   }
-
 
   /// Costruisce il pannello di dettaglio.
   Widget _dettaglio(Map<String, dynamic> evento) {
@@ -284,111 +300,111 @@ class _EventiPageState extends State<EventiPage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: <Widget>[
-        if (locandina.isNotEmpty) ...[
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 500,
-                maxHeight: 700,
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  locandina,
-                  fit: BoxFit.scaleDown,
-                  errorBuilder: (context, error, stackTrace) => const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: Text('Impossibile caricare la locandina.'),
-                  ),
+          if (locandina.isNotEmpty) ...[
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 500,
+                  maxHeight: 700,
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-        ],
-
-        _campiEvento(evento),
-
-        const SizedBox(height: 16),
-
-        FilledButton.icon(
-          onPressed: aperte ? () => _cambiaIscrizione(evento) : null,
-          icon: Icon(iscritto ? Icons.event_busy : Icons.event_available),
-          label: Text(iscritto ? 'Annulla iscrizione' : 'Iscriviti'),
-        ),
-
-        if (!aperte)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text('Le iscrizioni non sono aperte.'),
-          ),
-
-        if (iscritto && haQuestionario) ...[
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Questionario di gradimento',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-
-                  if (compilato)
-                    const ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.check_circle_outline),
-                      title: Text('Questionario compilato'),
-                    )
-                  else if (!presente)
-                    const Text(
-                      'Il questionario sarà disponibile '
-                      'dopo che la presenza sarà stata '
-                      'registrata dall’organizzazione.',
-                    )
-                  else
-                    FilledButton.tonalIcon(
-                      onPressed: () => _apriQuestionario(id),
-                      icon: const Icon(Icons.quiz_outlined),
-                      label: const Text('Compila questionario'),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    locandina,
+                    fit: BoxFit.scaleDown,
+                    errorBuilder: (context, error, stackTrace) => const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text('Impossibile caricare la locandina.'),
                     ),
-                ],
+                  ),
+                ),
               ),
             ),
+            const SizedBox(height: 20),
+          ],
+
+          _campiEvento(evento),
+
+          const SizedBox(height: 16),
+
+          FilledButton.icon(
+            onPressed: aperte ? () => _cambiaIscrizione(evento) : null,
+            icon: Icon(iscritto ? Icons.event_busy : Icons.event_available),
+            label: Text(iscritto ? 'Annulla iscrizione' : 'Iscriviti'),
           ),
-        ],
 
-        if (controller.puoGestire) ...[
-          const Divider(height: 32),
-          _elencoIscrittiEvento(evento),
-          const Divider(height: 32),
+          if (!aperte)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text('Le iscrizioni non sono aperte.'),
+            ),
 
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              if (haQuestionario)
-                OutlinedButton.icon(
-                  onPressed: () => _esportaRisposteQuestionario(id),
-                  icon: const Icon(Icons.download_outlined),
-                  label: const Text('Esporta risposte CSV'),
+          if (iscritto && haQuestionario) ...[
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Questionario di gradimento',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+
+                    if (compilato)
+                      const ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(Icons.check_circle_outline),
+                        title: Text('Questionario compilato'),
+                      )
+                    else if (!presente)
+                      const Text(
+                        'Il questionario sarà disponibile '
+                        'dopo che la presenza sarà stata '
+                        'registrata dall’organizzazione.',
+                      )
+                    else
+                      FilledButton.tonalIcon(
+                        onPressed: () => _apriQuestionario(id),
+                        icon: const Icon(Icons.quiz_outlined),
+                        label: const Text('Compila questionario'),
+                      ),
+                  ],
                 ),
-              OutlinedButton.icon(
-                onPressed: () => _apriEditor(evento),
-                icon: const Icon(Icons.edit),
-                label: const Text('Modifica'),
               ),
-              OutlinedButton.icon(
-                onPressed: () => _elimina(evento),
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Elimina'),
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+
+          if (controller.puoGestire) ...[
+            const Divider(height: 32),
+            _elencoIscrittiEvento(evento),
+            const Divider(height: 32),
+
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                if (haQuestionario)
+                  OutlinedButton.icon(
+                    onPressed: () => _esportaRisposteQuestionario(id),
+                    icon: const Icon(Icons.download_outlined),
+                    label: const Text('Esporta risposte CSV'),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: () => _apriEditor(evento),
+                  icon: const Icon(Icons.edit),
+                  label: const Text('Modifica'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _elimina(evento),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Elimina'),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -511,68 +527,65 @@ class _EventiPageState extends State<EventiPage> {
     final questionarioId = controller.questionarioPerEvento[eventoId];
     if (questionarioId == null) return;
 
-    final errore = await risultatiController.esportaCsvRisultati(questionarioId);
+    final errore = await risultatiController.esportaCsvRisultati(
+      questionarioId,
+    );
     if (!mounted || errore == null) return;
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(errore)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errore)));
   }
 
-
   /// Visualizza i campi dell'evento nell'ordine definito da questa pagina.
-  Widget _campiEvento(Map<String, dynamic> valori) =>
-      FutureBuilder<SchemaDatabase>(
-        future: controller.caricaSchemaDatabase(),
-        builder: (context, snapshot) {
-          final tabella = ConfigurazioneMaschere.applica(
-            snapshot.data?.tabella(_configurazione.tabella) ??
-                TabellaDatabase.daRiga(_configurazione.tabella, valori),
-            pagina: _configurazione,
-          );
-          final campi = tabella.campi
-              .where(
-                (campo) => campo.visibilePer(partecipante: _partecipante) &&
-                    valori.containsKey(campo.nome),
-              )
-              .toList(growable: false);
-
-          int posizione(String nome) {
-            final indice = _ordineVisualizzazione.indexOf(nome);
-            return indice < 0 ? 1000 : indice;
-          }
-          campi.sort((a, b) {
-            final confronto = posizione(a.nome).compareTo(posizione(b.nome));
-            return confronto != 0
-                ? confronto
-                : a.etichetta.compareTo(b.etichetta);
-          });
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              for (final campo in campi)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    campo.etichetta,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: campo.tipo == TipoCampoDinamico.testoFormattato
-                      ? TestoHtmlMinimo(
-                          testo: valori[campo.nome]?.toString() ?? '',
-                        )
-                      : SelectableText(
-                          (valori[campo.nome]?.toString().trim().isEmpty ?? true)
-                              ? '—'
-                              : valori[campo.nome].toString(),
-                        ),
-                ),
-            ],
-          );
-        },
+  Widget _campiEvento(
+    Map<String, dynamic> valori,
+  ) => FutureBuilder<SchemaDatabase>(
+    future: controller.caricaSchemaDatabase(),
+    builder: (context, snapshot) {
+      final tabella = ConfigurazioneMaschere.applica(
+        snapshot.data?.tabella(_configurazione.tabella) ??
+            TabellaDatabase.daRiga(_configurazione.tabella, valori),
+        pagina: _configurazione,
       );
+      final campi = tabella.campi
+          .where(
+            (campo) =>
+                campo.visibilePer(partecipante: _partecipante) &&
+                valori.containsKey(campo.nome),
+          )
+          .toList(growable: false);
 
+      int posizione(String nome) {
+        final indice = _ordineVisualizzazione.indexOf(nome);
+        return indice < 0 ? 1000 : indice;
+      }
+
+      campi.sort((a, b) {
+        final confronto = posizione(a.nome).compareTo(posizione(b.nome));
+        return confronto != 0 ? confronto : a.etichetta.compareTo(b.etichetta);
+      });
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (final campo in campi)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                campo.etichetta,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: campo.tipo == TipoCampoDinamico.testoFormattato
+                  ? TestoHtmlMinimo(testo: valori[campo.nome]?.toString() ?? '')
+                  : SelectableText(
+                      (valori[campo.nome]?.toString().trim().isEmpty ?? true)
+                          ? '—'
+                          : valori[campo.nome].toString(),
+                    ),
+            ),
+        ],
+      );
+    },
+  );
 
   /// Gestisce l’operazione interna “cambia iscrizione” della pagina.
   Future<void> _cambiaIscrizione(Map<String, dynamic> evento) async {
@@ -1002,9 +1015,5 @@ class _ConfigurazioneEvento {
 
 /// Gestisce l’operazione interna “data” della pagina.
 String _data(Object? valore) {
-  return formattaData(
-    valore,
-    valoreAssente: '',
-    mantieniValoreNonValido: true,
-  );
+  return formattaData(valore, valoreAssente: '', mantieniValoreNonValido: true);
 }
