@@ -137,6 +137,8 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
               appBar: AppBar(
                 title: Text(
                   AppMenuController.titoloPercorso(percorso, ruolo),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: _coloreNavigazione(context, percorso),
                     fontSize: 20,
@@ -154,6 +156,12 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                   }.contains(percorso))
                     IconButton(
                       tooltip: 'Aggiorna',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
                       onPressed: () => GoRouter.of(context).refresh(),
                       icon: const Icon(Icons.refresh),
                     ),
@@ -166,22 +174,42 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                       }.contains(percorso))
                     IconButton(
                       tooltip: 'Nuovo',
-                      onPressed: MenuAzioni.primarie[percorso],
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
+                      onPressed: () => MenuAzioni.primarie[percorso]?.call(),
                       icon: const Icon(Icons.add),
                     ),
                   if (percorso == '/profilo') ...<Widget>[
-                    if (MenuAzioni.secondarie['/profilo/password']
-                        case final azione?)
+                    if (MenuAzioni.secondarie['/profilo/password'] != null)
                       IconButton(
                         tooltip: 'Modifica password',
-                        onPressed: azione,
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                        onPressed: () => MenuAzioni.secondarie[
+                          '/profilo/password'
+                        ]?.call(),
                         icon: const Icon(Icons.password_outlined),
                       ),
-                    if (MenuAzioni.secondarie['/profilo/modifica']
-                        case final azione?)
+                    if (MenuAzioni.secondarie['/profilo/modifica'] != null)
                       IconButton(
                         tooltip: 'Modifica profilo',
-                        onPressed: azione,
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                        onPressed: () => MenuAzioni.secondarie[
+                          '/profilo/modifica'
+                        ]?.call(),
                         icon: const Icon(Icons.edit_outlined),
                       ),
                   ],
