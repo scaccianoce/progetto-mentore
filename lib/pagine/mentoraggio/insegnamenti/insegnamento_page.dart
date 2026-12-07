@@ -40,6 +40,7 @@ class _InsegnamentoPageState
   String? _erroreScelta;
 
   TabController? _tabs;
+  bool _mostraDettaglioMobile = false;
 
   static const _configInsegnamento =
       ConfigurazionePaginaDinamica(
@@ -301,9 +302,7 @@ class _InsegnamentoPageState
 
             const SizedBox(height: 12),
 
-            _sezioneSceltaAnnuale(
-              context,
-            ),
+            _sezioneSceltaAnnuale(context),
 
             const SizedBox(height: 12),
 
@@ -353,16 +352,6 @@ class _InsegnamentoPageState
             _statoAnnuale?.soloMentore != true)
           const SizedBox(width: 8),
 
-        IconButton(
-          tooltip: 'Aggiorna',
-          onPressed:
-              _controller.caricamento
-                  ? null
-                  : _ricaricaTutto,
-          icon: const Icon(
-            Icons.refresh,
-          ),
-        ),
       ],
     );
   }
@@ -395,6 +384,10 @@ class _InsegnamentoPageState
     final stato = _statoAnnuale;
 
     if (stato == null) {
+      return const SizedBox.shrink();
+    }
+
+    if (stato.haMentoraggio) {
       return const SizedBox.shrink();
     }
 
@@ -704,10 +697,19 @@ class _InsegnamentoPageState
         separatorBuilder: (_, _) => const Divider(height: 1),
         itemBuilder: (context, index) {
           final item = elementi[index];
+          final id = item.insegnamento['id']?.toString();
+          final corrente = id != null && id == _statoAnnuale?.insegnamentoId;
           final selezionato = index == _controller.indiceSelezionato;
           return ListTile(
             selected: selezionato,
-            leading: const Icon(Icons.menu_book_outlined),
+            leading: Icon(
+              corrente
+                  ? Icons.check_circle
+                  : Icons.menu_book_outlined,
+              color: corrente
+                  ? Theme.of(context).colorScheme.primary
+                  : null,
+            ),
             title: Text(
               item.insegnamento['insegnamento']?.toString() ??
                   'Insegnamento',
@@ -716,10 +718,14 @@ class _InsegnamentoPageState
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             subtitle: Text(
+              '${corrente ? 'A.A. corrente · ' : ''}'
               '${item.insegnamento['cds'] ?? ''}'
               '${item.mentoraggi.isNotEmpty ? ' · ${item.mentoraggi.length} anni' : ''}',
             ),
-            onTap: () => _controller.seleziona(index),
+            onTap: () {
+              _controller.seleziona(index);
+              setState(() => _mostraDettaglioMobile = true);
+            },
           );
         },
       ),
@@ -742,30 +748,25 @@ class _InsegnamentoPageState
           );
         }
 
-        return Column(
-          children: [
-            Expanded(child: elenco),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 52,
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: selezionato == null
-                    ? null
-                    : () => showModalBottomSheet<void>(
-                          context: context,
-                          isScrollControlled: true,
-                          builder: (_) => SizedBox(
-                            height: MediaQuery.sizeOf(context).height * .85,
-                            child: dettaglio,
-                          ),
-                        ),
-                icon: const Icon(Icons.visibility_outlined),
-                label: const Text('Apri insegnamento selezionato'),
+        if (_mostraDettaglioMobile && selezionato != null) {
+          return Column(
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(
+                    () => _mostraDettaglioMobile = false,
+                  ),
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Tutti gli insegnamenti'),
+                ),
               ),
-            ),
-          ],
-        );
+              Expanded(child: dettaglio),
+            ],
+          );
+        }
+
+        return elenco;
       },
     );
   }

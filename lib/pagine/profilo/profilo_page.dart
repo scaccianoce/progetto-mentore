@@ -5,6 +5,7 @@ import '../../ui/dinamico_schema.dart';
 import '../../ui/dinamico_maschera.dart';
 import '../../app/app_session_controller.dart';
 import '../../supporto/utilita.dart';
+import '../../menu/menu_page.dart';
 import 'profilo_controller.dart';
 
 /// Pagina dedicata a profilo.
@@ -76,6 +77,8 @@ class _ProfiloPageState extends State<ProfiloPage> {
   @override
   void dispose() {
     _controller.dispose();
+    MenuAzioni.secondarie.remove('/profilo/password');
+    MenuAzioni.secondarie.remove('/profilo/modifica');
     super.dispose();
   }
 
@@ -85,6 +88,12 @@ class _ProfiloPageState extends State<ProfiloPage> {
     animation: _controller,
     builder: (context, _) {
       final profilo = _controller.profilo;
+      MenuAzioni.secondarie['/profilo/password'] = _cambiaPassword;
+      if (_controller.puoModificare) {
+        MenuAzioni.secondarie['/profilo/modifica'] = _apriEditor;
+      } else {
+        MenuAzioni.secondarie.remove('/profilo/modifica');
+      }
       final cardPartecipazione = _cardPartecipazione(context);
       if (_controller.caricamento && profilo == null) {
         return const Center(child: CircularProgressIndicator());
@@ -98,59 +107,9 @@ class _ProfiloPageState extends State<ProfiloPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final titolo = Text(
-                      'Il mio profilo',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    );
-                    final pulsanti = Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        OutlinedButton.icon(
-                          onPressed: _controller.salvataggioPassword
-                              ? null
-                              : _cambiaPassword,
-                          icon: const Icon(Icons.password_outlined),
-                          label: const Text('Modifica password'),
-                        ),
-                        if (_controller.puoModificare)
-                          FilledButton.icon(
-                            onPressed: _controller.salvataggio
-                                ? null
-                                : _apriEditor,
-                            icon: const Icon(Icons.edit_outlined),
-                            label: const Text('Modifica'),
-                          )
-                        else
-                          OutlinedButton.icon(
-                            onPressed: _controller.richiediModifica,
-                            icon: const Icon(Icons.lock_open_outlined),
-                            label: const Text('Richiedi modifica'),
-                          ),
-                      ],
-                    );
-                    if (constraints.maxWidth < 700) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          titolo,
-                          const SizedBox(height: 12),
-                          pulsanti,
-                        ],
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        titolo,
-                        const SizedBox(height: 12),
-                        pulsanti,
-                      ],
-                    );
-                  },
+                Text(
+                  'Il mio profilo',
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 if (_controller.errore != null) ...<Widget>[
                   const SizedBox(height: 12),

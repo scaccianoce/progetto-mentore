@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/app_session_controller.dart';
 import 'risorse_mentoring_controller.dart';
+import '../../../menu/menu_page.dart';
 
 /// Pagina dedicata a risorse mentoring.
 class RisorseMentoringPage extends StatefulWidget {
@@ -24,12 +25,16 @@ class _RisorseMentoringPageState extends State<RisorseMentoringPage> {
   void initState() {
     super.initState();
     controller = RisorseMentoringController(widget.sessione)..carica();
+    if (controller.puoGestire) {
+      MenuAzioni.primarie['/risorse-mentoring'] = _caricaNuovo;
+    }
   }
 
   /// Rilascia listener e controller associati allo stato della pagina.
   @override
   void dispose() {
     controller.dispose();
+    MenuAzioni.primarie.remove('/risorse-mentoring');
     super.dispose();
   }
 
@@ -48,23 +53,6 @@ class _RisorseMentoringPageState extends State<RisorseMentoringPage> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              if (controller.puoGestire)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: Size.zero,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    onPressed: controller.salvataggio ? null : _caricaNuovo,
-                    icon: const Icon(Icons.upload_file_outlined),
-                    label: const Text('Carica materiale'),
-                  ),
-                ),
               const SizedBox(height: 8),
               const Text(
                 'Documenti e materiali condivisi per le attività del Progetto Mentore.',

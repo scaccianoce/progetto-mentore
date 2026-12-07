@@ -8,6 +8,11 @@ import '../app/app_session_controller.dart';
 import '../supporto/notifiche_push_service.dart';
 import 'menu_controller.dart';
 
+abstract final class MenuAzioni {
+  static final Map<String, VoidCallback> primarie = <String, VoidCallback>{};
+  static final Map<String, VoidCallback> secondarie = <String, VoidCallback>{};
+}
+
 class MenuPage extends StatefulWidget {
   const MenuPage({super.key, required this.contenuto, required this.sessione});
 
@@ -130,31 +135,57 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
 
             return Scaffold(
               appBar: AppBar(
-                title: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      AppMenuController.titoloPercorso(percorso, ruolo),
-                      style: TextStyle(
-                        color: _coloreNavigazione(context, percorso),
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
+                title: Text(
+                  AppMenuController.titoloPercorso(percorso, ruolo),
+                  style: TextStyle(
+                    color: _coloreNavigazione(context, percorso),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                actions: <Widget>[
+                  if (const <String>{
+                    '/notifiche',
+                    '/insegnamento',
+                    '/news',
+                    '/eventi',
+                    '/house-of-mentore',
+                    '/risorse-mentoring',
+                  }.contains(percorso))
+                    IconButton(
+                      tooltip: 'Aggiorna',
+                      onPressed: () => GoRouter.of(context).refresh(),
+                      icon: const Icon(Icons.refresh),
                     ),
-                    if (const <String>{
-                      '/news',
-                      '/eventi',
-                      '/house-of-mentore',
-                      '/risorse-mentoring',
-                    }.contains(percorso))
+                  if ((ruolo == AppRole.owner || ruolo == AppRole.organizer) &&
+                      const <String>{
+                        '/news',
+                        '/eventi',
+                        '/house-of-mentore',
+                        '/risorse-mentoring',
+                      }.contains(percorso))
+                    IconButton(
+                      tooltip: 'Nuovo',
+                      onPressed: MenuAzioni.primarie[percorso],
+                      icon: const Icon(Icons.add),
+                    ),
+                  if (percorso == '/profilo') ...<Widget>[
+                    if (MenuAzioni.secondarie['/profilo/password']
+                        case final azione?)
                       IconButton(
-                        tooltip: 'Aggiorna',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () => GoRouter.of(context).refresh(),
-                        icon: const Icon(Icons.refresh),
+                        tooltip: 'Modifica password',
+                        onPressed: azione,
+                        icon: const Icon(Icons.password_outlined),
+                      ),
+                    if (MenuAzioni.secondarie['/profilo/modifica']
+                        case final azione?)
+                      IconButton(
+                        tooltip: 'Modifica profilo',
+                        onPressed: azione,
+                        icon: const Icon(Icons.edit_outlined),
                       ),
                   ],
-                ),
+                ],
               ),
               drawer: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(8, 8, 8, 12),

@@ -4,6 +4,7 @@ import '../../app/app_core.dart';
 import '../../app/app_session_controller.dart';
 import '../../supporto/notifiche_automatiche_service.dart';
 import '../../supporto/utilita.dart';
+import '../../menu/menu_page.dart';
 import '../../ui/dinamico_maschera.dart';
 import '../../ui/dinamico_schema.dart';
 import 'news_controller.dart';
@@ -73,11 +74,13 @@ class _NewsPageState extends State<NewsPage> {
       partecipante: _partecipante,
       puoGestire: _puoGestire,
     )..carica();
+    if (_puoGestire) MenuAzioni.primarie['/news'] = _apriEditor;
   }
 
   @override
   void dispose() {
     controller.dispose();
+    MenuAzioni.primarie.remove('/news');
     super.dispose();
   }
 
@@ -105,25 +108,6 @@ class _NewsPageState extends State<NewsPage> {
                     ),
                   ),
                 ],
-                if (_puoGestire)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        minimumSize: Size.zero,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      onPressed: controller.salvataggio
-                          ? null
-                          : () => _apriEditor(),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Nuova news'),
-                    ),
-                  ),
                 const SizedBox(height: 12),
                 Expanded(child: _contenuto()),
               ],
@@ -234,13 +218,9 @@ class _NewsPageState extends State<NewsPage> {
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final news = controller.news[index];
-          final selezionata = news['id']?.toString() ==
-              controller.selezionata?['id']?.toString();
           return Card(
             margin: EdgeInsets.zero,
-            color: selezionata
-                ? Theme.of(context).colorScheme.primaryContainer
-                : Colors.white,
+            color: Colors.white,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
               child: Column(

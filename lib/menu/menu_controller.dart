@@ -93,7 +93,7 @@ abstract final class AppMenuController {
       ruoli: _tutti,
     ),
     VoceMenu(
-      titolo: 'Risorse per il mentoring',
+      titolo: 'Risorse mentoring',
       icona: Icons.folder_copy_outlined,
       percorso: '/risorse-mentoring',
       sezione: MenuSezione.mentoraggio,

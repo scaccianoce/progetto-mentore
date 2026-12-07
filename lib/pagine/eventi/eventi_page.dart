@@ -10,6 +10,7 @@ import '../../ui/questionario_interno_dialog.dart';
 import '../../supporto/questionario_risultati_controller.dart';
 import '../../supporto/utilita.dart';
 import 'eventi_controller.dart';
+import '../../menu/menu_page.dart';
 
 /// Pagina dedicata a eventi.
 class EventiPage extends StatefulWidget {
@@ -114,12 +115,16 @@ class _EventiPageState extends State<EventiPage> {
 
     controller = EventiController(widget.sessione)..carica();
     risultatiController = QuestionarioRisultatiController(widget.sessione);
+    if (controller.puoGestire) {
+      MenuAzioni.primarie['/eventi'] = _apriEditor;
+    }
   }
 
   /// Rilascia listener e controller associati allo stato della pagina.
   @override
   void dispose() {
     controller.dispose();
+    MenuAzioni.primarie.remove('/eventi');
     super.dispose();
   }
 
@@ -143,23 +148,6 @@ class _EventiPageState extends State<EventiPage> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
-            if (controller.puoGestire)
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    minimumSize: Size.zero,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  onPressed: () => _apriEditor(),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Nuovo evento'),
-                ),
-              ),
             const SizedBox(height: 12),
             Expanded(
               child: controller.eventi.isEmpty
@@ -219,12 +207,9 @@ class _EventiPageState extends State<EventiPage> {
         itemBuilder: (context, index) {
           final evento = controller.eventi[index];
           final id = evento['id'].toString();
-          final selezionato = id == controller.eventoSelezionatoId;
           return Card(
             margin: EdgeInsets.zero,
-            color: selezionato
-                ? Theme.of(context).colorScheme.primaryContainer
-                : Colors.white,
+            color: Colors.white,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
               child: Column(
