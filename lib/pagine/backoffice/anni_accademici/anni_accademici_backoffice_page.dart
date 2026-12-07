@@ -15,7 +15,6 @@ class AnniAccademiciBackofficePage extends StatefulWidget {
   const AnniAccademiciBackofficePage({super.key, required this.sessione});
 
   final SessioneController sessione;
-    
 
   @override
   State<AnniAccademiciBackofficePage> createState() =>
@@ -26,7 +25,7 @@ class AnniAccademiciBackofficePage extends StatefulWidget {
 class _AnniAccademiciBackofficePageState
     extends State<AnniAccademiciBackofficePage> {
   late final AnniAccademiciBackofficeController controller;
-  
+
   final ScrollController _scrollOrizzontale = ScrollController();
   final Set<String> _anniSelezionati = <String>{};
 
@@ -34,8 +33,7 @@ class _AnniAccademiciBackofficePageState
   @override
   void initState() {
     super.initState();
-    controller = AnniAccademiciBackofficeController(widget.sessione)
-      ..carica();
+    controller = AnniAccademiciBackofficeController(widget.sessione)..carica();
   }
 
   /// Rilascia listener e controller associati allo stato della pagina.
@@ -49,126 +47,128 @@ class _AnniAccademiciBackofficePageState
   /// Costruisce l’interfaccia grafica di questo componente.
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: controller,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    animation: controller,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Sintesi anni accademici',
-                  style: Theme.of(context).textTheme.titleLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Aggiorna',
-                onPressed: controller.caricamento
-                    ? null
-                    : controller.carica,
-                icon: const Icon(Icons.refresh),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: Size.zero,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: () => _nuovoAnno(context),
-                icon: const Icon(Icons.add),
-                label: const Text('Nuovo anno'),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: _anniSelezionati.isEmpty
-                    ? null
-                    : () => _esportaAnniSelezionatiCsv(context),
-                icon: const Icon(Icons.download_for_offline_outlined),
-                label: Text(
-                  _anniSelezionati.isEmpty
-                      ? 'Esporta selezionati'
-                      : 'Esporta selezionati (${_anniSelezionati.length})',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (controller.caricamento) const LinearProgressIndicator(),
-          if (controller.errore != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(controller.errore!),
-            ),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.vertical,
-              child: Scrollbar(
-                controller: _scrollOrizzontale,
-                thumbVisibility: true,
-                trackVisibility: true,
-                scrollbarOrientation: ScrollbarOrientation.bottom,
-                child: SingleChildScrollView(
-                  controller: _scrollOrizzontale,
-                  scrollDirection: Axis.horizontal,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: DataTable(
-                      columns: const [
-                        DataColumn(label: Text('Anno')),
-                        DataColumn(label: Text('Stato')),
-                        DataColumn(label: Text('Partecipanti'), numeric: true),
-                        DataColumn(label: Text('Da confermare'), numeric: true),
-                        DataColumn(label: Text('Confermati'), numeric: true),
-                        DataColumn(label: Text('Rinunce'), numeric: true),
-                        DataColumn(label: Text('Insegnamenti'), numeric: true),
-                        DataColumn(
-                          label: Text('Insegnamenti mentorati'),
-                          numeric: true,
-                        ),
-                        DataColumn(label: Text('Conclusi'), numeric: true),
-                        DataColumn(label: Text('Eventi'), numeric: true),
-                        DataColumn(label: Text('Iscrizioni eventi'), numeric: true),
-                        DataColumn(label: Text('Presenze eventi'), numeric: true),
-                        DataColumn(
-                          label: Text('Media presenze/evento'),
-                          numeric: true,
-                        ),
-                        DataColumn(
-                          label: Text('House of Mentore'),
-                          numeric: true,
-                        ),
-                        DataColumn(label: Text('Iscrizioni HoM'), numeric: true),
-                        DataColumn(label: Text('Presenze HoM'), numeric: true),
-                        DataColumn(
-                          label: Text('Media presenze/HoM'),
-                          numeric: true,
-                        ),
-                        DataColumn(label: Text('Azioni'),numeric: false),
-                      ],
-                      rows: [
-                        for (final anno in controller.anni)
-                          _rigaAnno(context, anno),
-                      ],
-                    ),
-                  ),
-                ),
+            Expanded(
+              child: Text(
+                'Sintesi anni accademici',
+                style: Theme.of(context).textTheme.titleLarge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-          ),
-        ],
+            IconButton(
+              tooltip: 'Aggiorna',
+              onPressed: controller.caricamento ? null : controller.carica,
+              icon: const Icon(Icons.refresh),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Nuovo anno',
+              style: FilledButton.styleFrom(
+                minimumSize: Size.zero,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                visualDensity: VisualDensity.compact,
+              ),
+              onPressed: () => _nuovoAnno(context),
+              icon: const Icon(Icons.add),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: _anniSelezionati.isEmpty
+                  ? null
+                  : () => _esportaAnniSelezionatiCsv(context),
+              icon: const Icon(Icons.download_for_offline_outlined),
+              label: Text(
+                _anniSelezionati.isEmpty
+                    ? 'Esporta selezionati'
+                    : 'Esporta selezionati (${_anniSelezionati.length})',
+              ),
+            ),
+          ],
         ),
-      );
+        const SizedBox(height: 12),
+        if (controller.caricamento) const LinearProgressIndicator(),
+        if (controller.errore != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(controller.errore!),
+          ),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.vertical,
+            child: Scrollbar(
+              controller: _scrollOrizzontale,
+              thumbVisibility: true,
+              trackVisibility: true,
+              scrollbarOrientation: ScrollbarOrientation.bottom,
+              child: SingleChildScrollView(
+                controller: _scrollOrizzontale,
+                scrollDirection: Axis.horizontal,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: DataTable(
+                    columns: const [
+                      DataColumn(label: Text('Anno')),
+                      DataColumn(label: Text('Stato')),
+                      DataColumn(label: Text('Partecipanti'), numeric: true),
+                      DataColumn(label: Text('Da confermare'), numeric: true),
+                      DataColumn(label: Text('Confermati'), numeric: true),
+                      DataColumn(label: Text('Rinunce'), numeric: true),
+                      DataColumn(label: Text('Insegnamenti'), numeric: true),
+                      DataColumn(
+                        label: Text('Insegnamenti mentorati'),
+                        numeric: true,
+                      ),
+                      DataColumn(label: Text('Conclusi'), numeric: true),
+                      DataColumn(label: Text('Eventi'), numeric: true),
+                      DataColumn(
+                        label: Text('Iscrizioni eventi'),
+                        numeric: true,
+                      ),
+                      DataColumn(label: Text('Presenze eventi'), numeric: true),
+                      DataColumn(
+                        label: Text('Media presenze/evento'),
+                        numeric: true,
+                      ),
+                      DataColumn(
+                        label: Text('House of Mentore'),
+                        numeric: true,
+                      ),
+                      DataColumn(label: Text('Iscrizioni HoM'), numeric: true),
+                      DataColumn(label: Text('Presenze HoM'), numeric: true),
+                      DataColumn(
+                        label: Text('Media presenze/HoM'),
+                        numeric: true,
+                      ),
+                      DataColumn(label: Text('Azioni'), numeric: false),
+                    ],
+                    rows: [
+                      for (final anno in controller.anni)
+                        _rigaAnno(context, anno),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   /// Costruisce la riga relativa a anno.
   DataRow _rigaAnno(BuildContext context, Map<String, dynamic> anno) {
     final codice = anno['codice']?.toString() ?? '';
-    final r = controller.riepiloghi[codice] ?? RiepilogoAnnoAccademico.vuoto(codice);
+    final r =
+        controller.riepiloghi[codice] ?? RiepilogoAnnoAccademico.vuoto(codice);
     final selezionato = _anniSelezionati.contains(codice);
     return DataRow(
       selected: selezionato,
@@ -183,74 +183,72 @@ class _AnniAccademiciBackofficePageState
         });
       },
       cells: [
-      DataCell(Row(children: [
-        if (_annoCorrente(anno))
-          const Padding(
-            padding: EdgeInsets.only(right: 6),
-            child: Icon(Icons.check_circle, size: 18),
+        DataCell(
+          Row(
+            children: [
+              if (_annoCorrente(anno))
+                const Padding(
+                  padding: EdgeInsets.only(right: 6),
+                  child: Icon(Icons.check_circle, size: 18),
+                ),
+              Text(codice),
+            ],
           ),
-        Text(codice),
-      ])),
-      DataCell(_chipStatoAnno(anno)),
-      DataCell(Text('${r.partecipanti}')),
-      DataCell(Text('${r.daConfermare}')),
-      DataCell(Text('${r.confermati}')),
-      DataCell(Text('${r.rinunce}')),
-      DataCell(Text('${r.insegnamenti}')),
-      DataCell(Text('${r.insegnamentiMentorati}')),
-      DataCell(Text('${r.mentoraggiConclusi}')),
-      DataCell(Text('${r.eventi}')),
-      DataCell(Text('${r.iscrizioniEventi}')),
-      DataCell(Text('${r.presenzeEventi}')),
-      DataCell(Text(r.mediaPresenzeEventi.toStringAsFixed(1))),
-      DataCell(Text('${r.houseOfMentore}')),
-      DataCell(Text('${r.iscrizioniHom}')),
-      DataCell(Text('${r.presenzeHom}')),
-      DataCell(Text(r.mediaPresenzeHom.toStringAsFixed(1))),
-      DataCell(
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: 'Scarica CSV utenti attivi dell\'anno',
-              onPressed: () => _esportaUtentiAnnoCsv(context, codice),
-              icon: const Icon(Icons.download_outlined),
-            ),
-            IconButton(
-              tooltip: 'Esporta tabelle CSV grezze',
-              onPressed: () => _esportaAnno(context, codice),
-              icon: const Icon(Icons.table_view_outlined),
-            ),
-            if (_statoAnno(anno) == 'preparazione')
-              IconButton(
-                tooltip: 'Genera richieste di conferma dai partecipanti dell’anno attivo',
-                onPressed: () => _generaRichieste(context, codice),
-                icon: const Icon(Icons.how_to_reg_outlined),
-              ),
-            PopupMenuButton<String>(
-              tooltip: 'Cambia stato anno',
-              onSelected: (stato) => _impostaStatoAnno(context, codice, stato),
-              itemBuilder: (context) => const [
-                PopupMenuItem(
-                  value: 'preparazione',
-                  child: Text('Imposta in preparazione'),
-                ),
-                PopupMenuItem(
-                  value: 'attivo',
-                  child: Text('Imposta attivo'),
-                ),
-                PopupMenuItem(
-                  value: 'chiuso',
-                  child: Text('Chiudi anno'),
-                ),
-              ],
-            ),
-          ],
         ),
-      ),
-
-    ],
-
+        DataCell(_chipStatoAnno(anno)),
+        DataCell(Text('${r.partecipanti}')),
+        DataCell(Text('${r.daConfermare}')),
+        DataCell(Text('${r.confermati}')),
+        DataCell(Text('${r.rinunce}')),
+        DataCell(Text('${r.insegnamenti}')),
+        DataCell(Text('${r.insegnamentiMentorati}')),
+        DataCell(Text('${r.mentoraggiConclusi}')),
+        DataCell(Text('${r.eventi}')),
+        DataCell(Text('${r.iscrizioniEventi}')),
+        DataCell(Text('${r.presenzeEventi}')),
+        DataCell(Text(r.mediaPresenzeEventi.toStringAsFixed(1))),
+        DataCell(Text('${r.houseOfMentore}')),
+        DataCell(Text('${r.iscrizioniHom}')),
+        DataCell(Text('${r.presenzeHom}')),
+        DataCell(Text(r.mediaPresenzeHom.toStringAsFixed(1))),
+        DataCell(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Scarica CSV utenti attivi dell\'anno',
+                onPressed: () => _esportaUtentiAnnoCsv(context, codice),
+                icon: const Icon(Icons.download_outlined),
+              ),
+              IconButton(
+                tooltip: 'Esporta tabelle CSV grezze',
+                onPressed: () => _esportaAnno(context, codice),
+                icon: const Icon(Icons.table_view_outlined),
+              ),
+              if (_statoAnno(anno) == 'preparazione')
+                IconButton(
+                  tooltip:
+                      'Genera richieste di conferma dai partecipanti dell’anno attivo',
+                  onPressed: () => _generaRichieste(context, codice),
+                  icon: const Icon(Icons.how_to_reg_outlined),
+                ),
+              PopupMenuButton<String>(
+                tooltip: 'Cambia stato anno',
+                onSelected: (stato) =>
+                    _impostaStatoAnno(context, codice, stato),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'preparazione',
+                    child: Text('Imposta in preparazione'),
+                  ),
+                  PopupMenuItem(value: 'attivo', child: Text('Imposta attivo')),
+                  PopupMenuItem(value: 'chiuso', child: Text('Chiudi anno')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -260,21 +258,16 @@ class _AnniAccademiciBackofficePageState
       if (!context.mounted) return;
 
       if (righe.isEmpty) {
-        _messaggio(
-          context,
-          'Nessun utente attivo trovato per l’anno $anno.',
-        );
+        _messaggio(context, 'Nessun utente attivo trovato per l’anno $anno.');
         return;
       }
 
-      final csv = _csvUtenti(
-        righe,
-        includiAnno: false,
-      );
+      final csv = _csvUtenti(righe, includiAnno: false);
 
       final percorso = await FilePicker.saveFile(
         dialogTitle: 'Salva CSV utenti attivi · $anno',
-        fileName: 'utenti_attivi_${nomeFileSicuro(anno, consentiPunto: false)}.csv',
+        fileName:
+            'utenti_attivi_${nomeFileSicuro(anno, consentiPunto: false)}.csv',
         bytes: Uint8List.fromList(utf8.encode(csv)),
         type: FileType.custom,
         allowedExtensions: const <String>['csv'],
@@ -314,23 +307,21 @@ class _AnniAccademiciBackofficePageState
       if (!context.mounted) return;
 
       if (tutteLeRighe.isEmpty) {
-        _messaggio(context, 'Nessun utente attivo trovato negli anni selezionati.');
+        _messaggio(
+          context,
+          'Nessun utente attivo trovato negli anni selezionati.',
+        );
         return;
       }
 
-      final csv = _csvUtenti(
-        tutteLeRighe,
-        includiAnno: true,
-      );
+      final csv = _csvUtenti(tutteLeRighe, includiAnno: true);
 
-      final nomeAnni = nomeFileSicuro(
-        anni.join('_'),
-        consentiPunto: false,
-      );
+      final nomeAnni = nomeFileSicuro(anni.join('_'), consentiPunto: false);
 
       final percorso = await FilePicker.saveFile(
         dialogTitle: 'Salva CSV utenti attivi (anni selezionati)',
-        fileName: 'utenti_attivi_${nomeAnni.isEmpty ? 'selezionati' : nomeAnni}.csv',
+        fileName:
+            'utenti_attivi_${nomeAnni.isEmpty ? 'selezionati' : nomeAnni}.csv',
         bytes: Uint8List.fromList(utf8.encode(csv)),
         type: FileType.custom,
         allowedExtensions: const <String>['csv'],
@@ -356,7 +347,9 @@ class _AnniAccademiciBackofficePageState
     }
   }
 
-  Future<List<_RigaCsvUtenteAnno>> _righeCsvUtentiAttiviAnno(String anno) async {
+  Future<List<_RigaCsvUtenteAnno>> _righeCsvUtentiAttiviAnno(
+    String anno,
+  ) async {
     final dati = await controller.caricaDatiAnno(anno);
 
     final insegnamentiPerId = <String, Map<String, dynamic>>{
@@ -387,13 +380,16 @@ class _AnniAccademiciBackofficePageState
     for (final assegnazione in dati.assegnazioni) {
       final mentoraggioId = _testo(assegnazione['mentoraggio_id']);
       if (mentoraggioId.isEmpty) continue;
-      teamPerMentoraggio.putIfAbsent(mentoraggioId, () => <Map<String, dynamic>>[]).add(assegnazione);
+      teamPerMentoraggio
+          .putIfAbsent(mentoraggioId, () => <Map<String, dynamic>>[])
+          .add(assegnazione);
     }
 
     final risultato = <_RigaCsvUtenteAnno>[];
 
     for (final mentoraggio in dati.mentoraggi) {
-      final insegnamento = insegnamentiPerId[_testo(mentoraggio['insegnamento_id'])];
+      final insegnamento =
+          insegnamentiPerId[_testo(mentoraggio['insegnamento_id'])];
       if (insegnamento == null) continue;
 
       final userId = _testo(insegnamento['docente_id']);
@@ -410,12 +406,9 @@ class _AnniAccademiciBackofficePageState
       final mentee = anagraficaPerId[userId] ?? const <String, dynamic>{};
 
       final team = List<Map<String, dynamic>>.from(
-        teamPerMentoraggio[_testo(mentoraggio['id'])] ?? const <Map<String, dynamic>>[],
-      )..sort((a, b) => _ordinaAssegnazioni(
-            a,
-            b,
-            anagraficaPerId,
-          ));
+        teamPerMentoraggio[_testo(mentoraggio['id'])] ??
+            const <Map<String, dynamic>>[],
+      )..sort((a, b) => _ordinaAssegnazioni(a, b, anagraficaPerId));
 
       final mentori = team
           .where((m) => _testo(m['tipo']).toLowerCase() != 'senior')
@@ -449,11 +442,15 @@ class _AnniAccademiciBackofficePageState
     }
 
     risultato.sort((a, b) {
-      final cognome = _testo(a.mentee['cognome']).compareTo(_testo(b.mentee['cognome']));
+      final cognome = _testo(
+        a.mentee['cognome'],
+      ).compareTo(_testo(b.mentee['cognome']));
       if (cognome != 0) return cognome;
       final nome = _testo(a.mentee['nome']).compareTo(_testo(b.mentee['nome']));
       if (nome != 0) return nome;
-      return _testo(a.insegnamento['insegnamento']).compareTo(_testo(b.insegnamento['insegnamento']));
+      return _testo(
+        a.insegnamento['insegnamento'],
+      ).compareTo(_testo(b.insegnamento['insegnamento']));
     });
 
     return risultato;
@@ -465,7 +462,9 @@ class _AnniAccademiciBackofficePageState
     required Map<String, Map<String, dynamic>> partecipazioneAnnualePerUtente,
   }) {
     final riservata = riservataPerId[userId];
-    final attivoAnagrafica = riservata == null ? true : riservata['attivo'] == true;
+    final attivoAnagrafica = riservata == null
+        ? true
+        : riservata['attivo'] == true;
 
     final partecipazione = partecipazioneAnnualePerUtente[userId];
     final stato = _testo(partecipazione?['stato']).toLowerCase();
@@ -506,7 +505,11 @@ class _AnniAccademiciBackofficePageState
                           );
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('${voce.key}.csv copiato negli appunti.')),
+                            SnackBar(
+                              content: Text(
+                                '${voce.key}.csv copiato negli appunti.',
+                              ),
+                            ),
                           );
                         },
                         icon: const Icon(Icons.copy_outlined),
@@ -564,7 +567,8 @@ class _AnniAccademiciBackofficePageState
     String annoDestinazione,
   ) async {
     final annoSorgente = controller.annoAttivo;
-    final conferma = await showDialog<bool>(
+    final conferma =
+        await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Generare le richieste di partecipazione?'),
@@ -601,7 +605,8 @@ class _AnniAccademiciBackofficePageState
     final codice = TextEditingController();
     DateTime? inizio;
     DateTime? fine;
-    final salva = await showDialog<bool>(
+    final salva =
+        await showDialog<bool>(
           context: context,
           builder: (context) => StatefulBuilder(
             builder: (context, setDialogState) => AlertDialog(
@@ -613,18 +618,34 @@ class _AnniAccademiciBackofficePageState
                   children: [
                     TextField(
                       controller: codice,
-                      decoration: const InputDecoration(labelText: 'Codice (es. 2026-27)'),
+                      decoration: const InputDecoration(
+                        labelText: 'Codice (es. 2026-27)',
+                      ),
                     ),
-                    _rigaData(context, etichetta: 'Data inizio', valore: inizio,
-                        onChanged: (v) => setDialogState(() => inizio = v)),
-                    _rigaData(context, etichetta: 'Data fine', valore: fine,
-                        onChanged: (v) => setDialogState(() => fine = v)),
+                    _rigaData(
+                      context,
+                      etichetta: 'Data inizio',
+                      valore: inizio,
+                      onChanged: (v) => setDialogState(() => inizio = v),
+                    ),
+                    _rigaData(
+                      context,
+                      etichetta: 'Data fine',
+                      valore: fine,
+                      onChanged: (v) => setDialogState(() => fine = v),
+                    ),
                   ],
                 ),
               ),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annulla')),
-                FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Crea')),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Annulla'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Crea'),
+                ),
               ],
             ),
           ),
@@ -652,24 +673,24 @@ class _AnniAccademiciBackofficePageState
     required DateTime? valore,
     required ValueChanged<DateTime?> onChanged,
   }) => ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(
-          valore == null ? etichetta : '$etichetta: ${formattaData(valore)}',
-        ),
-        trailing: IconButton(
-          tooltip: 'Scegli data',
-          onPressed: () async {
-            final scelta = await showDatePicker(
-              context: context,
-              initialDate: valore ?? DateTime.now(),
-              firstDate: DateTime(2000),
-              lastDate: DateTime(2200),
-            );
-            if (scelta != null) onChanged(scelta);
-          },
-          icon: const Icon(Icons.calendar_month_outlined),
-        ),
-      );
+    contentPadding: EdgeInsets.zero,
+    title: Text(
+      valore == null ? etichetta : '$etichetta: ${formattaData(valore)}',
+    ),
+    trailing: IconButton(
+      tooltip: 'Scegli data',
+      onPressed: () async {
+        final scelta = await showDatePicker(
+          context: context,
+          initialDate: valore ?? DateTime.now(),
+          firstDate: DateTime(2000),
+          lastDate: DateTime(2200),
+        );
+        if (scelta != null) onChanged(scelta);
+      },
+      icon: const Icon(Icons.calendar_month_outlined),
+    ),
+  );
 }
 
 /// Gestisce l’operazione interna “stato anno” della pagina.
@@ -700,10 +721,7 @@ bool _annoCorrente(Map<String, dynamic> anno) {
 
   final testo = valore.toString().trim().toLowerCase();
 
-  return testo == 'true' ||
-      testo == 't' ||
-      testo == '1' ||
-      testo == 'yes';
+  return testo == 'true' || testo == 't' || testo == '1' || testo == 'yes';
 }
 
 /// Gestisce l’operazione interna “csv” della pagina.
@@ -722,10 +740,7 @@ String _csv(List<Map<String, dynamic>> righe) {
   return buffer.toString();
 }
 
-String _csvUtenti(
-  List<_RigaCsvUtenteAnno> righe, {
-  required bool includiAnno,
-}) {
+String _csvUtenti(List<_RigaCsvUtenteAnno> righe, {required bool includiAnno}) {
   final colonne = <_ColonnaCsvUtente>[
     if (includiAnno)
       const _ColonnaCsvUtente(
@@ -736,13 +751,13 @@ String _csvUtenti(
   ];
 
   final buffer = StringBuffer()
-    ..writeln(colonne.map((colonna) => campoCsv(colonna.intestazione)).join(','));
+    ..writeln(
+      colonne.map((colonna) => campoCsv(colonna.intestazione)).join(','),
+    );
 
   for (final riga in righe) {
     buffer.writeln(
-      colonne
-          .map((colonna) => campoCsv(colonna.estrai(riga)))
-          .join(','),
+      colonne.map((colonna) => campoCsv(colonna.estrai(riga))).join(','),
     );
   }
 
@@ -752,133 +767,132 @@ String _csvUtenti(
 String _estraiAnnoAccademico(_RigaCsvUtenteAnno riga) => riga.anno;
 
 List<_ColonnaCsvUtente> get _colonneCsvUtenti => const <_ColonnaCsvUtente>[
-      _ColonnaCsvUtente(
-        intestazione: 'email',
-        estrai: _estraiEmail,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Cognome',
-        estrai: _estraiCognome,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Nome',
-        estrai: _estraiNome,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'semestre del corso',
-        estrai: _estraiSemestre,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'cellulare',
-        estrai: _estraiCellulare,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'primo mentore (Cognome e Nome)',
-        estrai: _estraiPrimoMentore,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'secondo mentore (Cognome e Nome)',
-        estrai: _estraiSecondoMentore,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Senior a supporto (Cognome e Nome)',
-        estrai: _estraiSenior,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Data prima visita',
-        estrai: _estraiDataVisita1,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Data seconda visita',
-        estrai: _estraiDataVisita2,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Data terza visita',
-        estrai: _estraiDataVisita3,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Data quarta visita',
-        estrai: _estraiDataVisita4,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Data incontro studenti',
-        estrai: _estraiDataFocusGroup,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Data incontro finale con mentee',
-        estrai: _estraiDataIncontroFinale,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Data invio scheda riassuntiva a mentore senior/comitato organizzatore',
-        estrai: _estraiDataInvioScheda,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'data inizio del corso',
-        estrai: _estraiDataInizio,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'data fine del corso',
-        estrai: _estraiDataFine,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Nome insegnamento',
-        estrai: _estraiNomeInsegnamento,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Nome del Corso di Studi',
-        estrai: _estraiCorsoDiStudi,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Sede',
-        estrai: _estraiSede,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Giorni orario lezioni',
-        estrai: _estraiGiorniOrario,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Numero approssimativo di studenti attesi',
-        estrai: _estraiNumeroStudenti,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Note',
-        estrai: _estraiNote,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'link questionario',
-        estrai: _estraiLinkQuestionario,
-      ),
-      _ColonnaCsvUtente(
-        intestazione: 'Azioni di miglioramento',
-        estrai: _estraiAzioniMiglioramento,
-      ),
-    ];
+  _ColonnaCsvUtente(intestazione: 'email', estrai: _estraiEmail),
+  _ColonnaCsvUtente(intestazione: 'Cognome', estrai: _estraiCognome),
+  _ColonnaCsvUtente(intestazione: 'Nome', estrai: _estraiNome),
+  _ColonnaCsvUtente(
+    intestazione: 'semestre del corso',
+    estrai: _estraiSemestre,
+  ),
+  _ColonnaCsvUtente(intestazione: 'cellulare', estrai: _estraiCellulare),
+  _ColonnaCsvUtente(
+    intestazione: 'primo mentore (Cognome e Nome)',
+    estrai: _estraiPrimoMentore,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'secondo mentore (Cognome e Nome)',
+    estrai: _estraiSecondoMentore,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Senior a supporto (Cognome e Nome)',
+    estrai: _estraiSenior,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Data prima visita',
+    estrai: _estraiDataVisita1,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Data seconda visita',
+    estrai: _estraiDataVisita2,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Data terza visita',
+    estrai: _estraiDataVisita3,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Data quarta visita',
+    estrai: _estraiDataVisita4,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Data incontro studenti',
+    estrai: _estraiDataFocusGroup,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Data incontro finale con mentee',
+    estrai: _estraiDataIncontroFinale,
+  ),
+  _ColonnaCsvUtente(
+    intestazione:
+        'Data invio scheda riassuntiva a mentore senior/comitato organizzatore',
+    estrai: _estraiDataInvioScheda,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'data inizio del corso',
+    estrai: _estraiDataInizio,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'data fine del corso',
+    estrai: _estraiDataFine,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Nome insegnamento',
+    estrai: _estraiNomeInsegnamento,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Nome del Corso di Studi',
+    estrai: _estraiCorsoDiStudi,
+  ),
+  _ColonnaCsvUtente(intestazione: 'Sede', estrai: _estraiSede),
+  _ColonnaCsvUtente(
+    intestazione: 'Giorni orario lezioni',
+    estrai: _estraiGiorniOrario,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Numero approssimativo di studenti attesi',
+    estrai: _estraiNumeroStudenti,
+  ),
+  _ColonnaCsvUtente(intestazione: 'Note', estrai: _estraiNote),
+  _ColonnaCsvUtente(
+    intestazione: 'link questionario',
+    estrai: _estraiLinkQuestionario,
+  ),
+  _ColonnaCsvUtente(
+    intestazione: 'Azioni di miglioramento',
+    estrai: _estraiAzioniMiglioramento,
+  ),
+];
 
 String _estraiEmail(_RigaCsvUtenteAnno r) => _testo(r.mentee['email_unipa']);
 String _estraiCognome(_RigaCsvUtenteAnno r) => _testo(r.mentee['cognome']);
 String _estraiNome(_RigaCsvUtenteAnno r) => _testo(r.mentee['nome']);
-String _estraiSemestre(_RigaCsvUtenteAnno r) => _testo(r.insegnamento['semestre']);
+String _estraiSemestre(_RigaCsvUtenteAnno r) =>
+    _testo(r.insegnamento['semestre']);
 String _estraiCellulare(_RigaCsvUtenteAnno r) => _testo(r.mentee['cellulare']);
 String _estraiPrimoMentore(_RigaCsvUtenteAnno r) => r.primoMentore;
 String _estraiSecondoMentore(_RigaCsvUtenteAnno r) => r.secondoMentore;
 String _estraiSenior(_RigaCsvUtenteAnno r) => r.seniorSupporto;
-String _estraiDataVisita1(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['data_visita_1']);
-String _estraiDataVisita2(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['data_visita_2']);
-String _estraiDataVisita3(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['data_visita_3']);
-String _estraiDataVisita4(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['data_visita_4']);
-String _estraiDataFocusGroup(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['data_focus_group']);
-String _estraiDataIncontroFinale(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['data_incontro_finale']);
-String _estraiDataInvioScheda(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['data_invio_scheda']);
-String _estraiDataInizio(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['data_inizio']);
-String _estraiDataFine(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['data_fine']);
-String _estraiNomeInsegnamento(_RigaCsvUtenteAnno r) => _testo(r.insegnamento['insegnamento']);
-String _estraiCorsoDiStudi(_RigaCsvUtenteAnno r) => _testo(r.insegnamento['cds']);
+String _estraiDataVisita1(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['data_visita_1']);
+String _estraiDataVisita2(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['data_visita_2']);
+String _estraiDataVisita3(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['data_visita_3']);
+String _estraiDataVisita4(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['data_visita_4']);
+String _estraiDataFocusGroup(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['data_focus_group']);
+String _estraiDataIncontroFinale(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['data_incontro_finale']);
+String _estraiDataInvioScheda(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['data_invio_scheda']);
+String _estraiDataInizio(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['data_inizio']);
+String _estraiDataFine(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['data_fine']);
+String _estraiNomeInsegnamento(_RigaCsvUtenteAnno r) =>
+    _testo(r.insegnamento['insegnamento']);
+String _estraiCorsoDiStudi(_RigaCsvUtenteAnno r) =>
+    _testo(r.insegnamento['cds']);
 String _estraiSede(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['sede']);
-String _estraiGiorniOrario(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['giorni_orari_lezioni']);
-String _estraiNumeroStudenti(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['numero_studenti']);
+String _estraiGiorniOrario(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['giorni_orari_lezioni']);
+String _estraiNumeroStudenti(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['numero_studenti']);
 String _estraiNote(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['note']);
-String _estraiLinkQuestionario(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['link_questionario']);
-String _estraiAzioniMiglioramento(_RigaCsvUtenteAnno r) => _testo(r.mentoraggio['azioni_miglioramento']);
+String _estraiLinkQuestionario(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['link_questionario']);
+String _estraiAzioniMiglioramento(_RigaCsvUtenteAnno r) =>
+    _testo(r.mentoraggio['azioni_miglioramento']);
 
 int _ordinaAssegnazioni(
   Map<String, dynamic> a,
@@ -889,8 +903,10 @@ int _ordinaAssegnazioni(
   final seniorB = _testo(b['tipo']).toLowerCase() == 'senior';
   if (seniorA != seniorB) return seniorA ? 1 : -1;
 
-  final personaA = anagraficaPerId[_testo(a['mentore_id'])] ?? const <String, dynamic>{};
-  final personaB = anagraficaPerId[_testo(b['mentore_id'])] ?? const <String, dynamic>{};
+  final personaA =
+      anagraficaPerId[_testo(a['mentore_id'])] ?? const <String, dynamic>{};
+  final personaB =
+      anagraficaPerId[_testo(b['mentore_id'])] ?? const <String, dynamic>{};
   return _nomeCompleto(personaA).compareTo(_nomeCompleto(personaB));
 }
 
@@ -925,10 +941,7 @@ class _RigaCsvUtenteAnno {
 typedef _EstrattoreColonnaCsvUtente = String Function(_RigaCsvUtenteAnno riga);
 
 class _ColonnaCsvUtente {
-  const _ColonnaCsvUtente({
-    required this.intestazione,
-    required this.estrai,
-  });
+  const _ColonnaCsvUtente({required this.intestazione, required this.estrai});
 
   final String intestazione;
   final _EstrattoreColonnaCsvUtente estrai;

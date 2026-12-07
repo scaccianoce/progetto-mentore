@@ -26,11 +26,19 @@ const List<_CampoGoogleSheetStandard> _campiGoogleSheetStandard = [
   _CampoGoogleSheetStandard('insegnamento', 'Nome insegnamento', 18),
   _CampoGoogleSheetStandard('cds', 'Corso di studi', 19),
   _CampoGoogleSheetStandard('sede', 'Sede', 20),
-  _CampoGoogleSheetStandard('giorni_orari_lezioni', 'Giorni/orario lezioni', 21),
+  _CampoGoogleSheetStandard(
+    'giorni_orari_lezioni',
+    'Giorni/orario lezioni',
+    21,
+  ),
   _CampoGoogleSheetStandard('numero_studenti', 'Numero studenti attesi', 22),
   _CampoGoogleSheetStandard('note', 'Note', 23),
   _CampoGoogleSheetStandard('link_questionario', 'Link questionario', 24),
-  _CampoGoogleSheetStandard('azioni_miglioramento', 'Azioni di miglioramento', 25),
+  _CampoGoogleSheetStandard(
+    'azioni_miglioramento',
+    'Azioni di miglioramento',
+    25,
+  ),
 ];
 
 const Map<String, String> _etichetteCampiGoogleSheet = {
@@ -117,7 +125,8 @@ class _GoogleSheetPageState extends State<GoogleSheetPage> {
                       icon: const Icon(Icons.refresh),
                     ),
                     const SizedBox(width: 8),
-                    FilledButton.icon(
+                    IconButton(
+                      tooltip: 'Nuova configurazione',
                       style: FilledButton.styleFrom(
                         minimumSize: Size.zero,
                         padding: const EdgeInsets.symmetric(
@@ -128,7 +137,6 @@ class _GoogleSheetPageState extends State<GoogleSheetPage> {
                       ),
                       onPressed: () => _apriEditor(),
                       icon: const Icon(Icons.add),
-                      label: const Text('Nuova configurazione'),
                     ),
                   ],
                 ),

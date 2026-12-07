@@ -50,7 +50,8 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
                   icon: const Icon(Icons.refresh),
                 ),
                 const SizedBox(width: 8),
-                FilledButton.icon(
+                IconButton(
+                  tooltip: 'Nuovo template partecipanti',
                   style: FilledButton.styleFrom(
                     minimumSize: Size.zero,
                     padding: const EdgeInsets.symmetric(
@@ -59,15 +60,13 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
                     ),
                     visualDensity: VisualDensity.compact,
                   ),
-                  onPressed: () => _nuovoTemplate(
-                    context,
-                    destinatario: 'partecipanti',
-                  ),
+                  onPressed: () =>
+                      _nuovoTemplate(context, destinatario: 'partecipanti'),
                   icon: const Icon(Icons.add),
-                  label: const Text('Partecipanti'),
                 ),
                 const SizedBox(width: 8),
-                OutlinedButton.icon(
+                IconButton(
+                  tooltip: 'Nuovo template studenti esterni',
                   style: OutlinedButton.styleFrom(
                     minimumSize: Size.zero,
                     padding: const EdgeInsets.symmetric(
@@ -76,12 +75,9 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
                     ),
                     visualDensity: VisualDensity.compact,
                   ),
-                  onPressed: () => _nuovoTemplate(
-                    context,
-                    destinatario: 'studenti',
-                  ),
-                  icon: const Icon(Icons.school_outlined),
-                  label: const Text('Studenti esterni'),
+                  onPressed: () =>
+                      _nuovoTemplate(context, destinatario: 'studenti'),
+                  icon: const Icon(Icons.add),
                 ),
               ],
             ),
@@ -139,10 +135,10 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('Modifica template'),
                 ),
-                FilledButton.tonalIcon(
+                IconButton(
+                  tooltip: 'Aggiungi domanda',
                   onPressed: () => _nuovaDomanda(context, template),
                   icon: const Icon(Icons.add),
-                  label: const Text('Aggiungi domanda'),
                 ),
               ],
             ),
@@ -191,11 +187,8 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
                   ),
                   IconButton(
                     tooltip: 'Modifica domanda',
-                    onPressed: () => _modificaDomanda(
-                      context,
-                      template,
-                      domande[indice],
-                    ),
+                    onPressed: () =>
+                        _modificaDomanda(context, template, domande[indice]),
                     icon: const Icon(Icons.edit_outlined),
                   ),
                   IconButton(
@@ -239,7 +232,8 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
     final descrizione = TextEditingController(
       text: iniziali?['descrizione']?.toString() ?? '',
     );
-    var destinatario = iniziali?['destinatario']?.toString() ??
+    var destinatario =
+        iniziali?['destinatario']?.toString() ??
         destinatarioIniziale ??
         'partecipanti';
     var attivo = iniziali?['attivo'] != false;
@@ -363,9 +357,7 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
     final testo = TextEditingController(
       text: iniziali?['testo']?.toString() ?? '',
     );
-    final opzioni = TextEditingController(
-      text: _testoOpzioni(iniziali),
-    );
+    final opzioni = TextEditingController(text: _testoOpzioni(iniziali));
     var tipo = iniziali?['tipo']?.toString() ?? 'testo_breve';
     var obbligatoria = iniziali?['obbligatoria'] == true;
 
@@ -373,12 +365,14 @@ class _QuestionariBackofficePageState extends State<QuestionariBackofficePage> {
     final ordine = iniziali?['ordine'] is int
         ? iniziali!['ordine'] as int
         : int.tryParse(iniziali?['ordine']?.toString() ?? '') ??
-            (domande.isEmpty
-        ? 10
-        : ((domande
-                  .map((d) => int.tryParse(d['ordine'].toString()) ?? 0)
-                  .reduce((a, b) => a > b ? a : b)) +
-              10));
+              (domande.isEmpty
+                  ? 10
+                  : ((domande
+                            .map(
+                              (d) => int.tryParse(d['ordine'].toString()) ?? 0,
+                            )
+                            .reduce((a, b) => a > b ? a : b)) +
+                        10));
 
     final salva =
         await showDialog<bool>(

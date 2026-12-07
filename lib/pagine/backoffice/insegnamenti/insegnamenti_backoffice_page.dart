@@ -217,10 +217,10 @@ class _InsegnamentiBackofficePageState
               onPressed: controller.caricamento ? null : controller.carica,
               icon: const Icon(Icons.refresh),
             ),
-            FilledButton.icon(
+            IconButton(
+              tooltip: 'Nuovo insegnamento',
               onPressed: controller.caricamento ? null : _nuovoInsegnamento,
               icon: const Icon(Icons.add),
-              label: const Text('Nuovo insegnamento'),
             ),
             if (controller.soloOwner)
               OutlinedButton.icon(
@@ -376,10 +376,10 @@ class _InsegnamentiBackofficePageState
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('Modifica insegnamento'),
                 ),
-                FilledButton.tonalIcon(
+                IconButton(
+                  tooltip: 'Nuovo mentoraggio',
                   onPressed: () => _nuovoMentoraggio(insegnamento),
-                  icon: const Icon(Icons.add_circle_outline),
-                  label: const Text('Nuovo mentoraggio'),
+                  icon: const Icon(Icons.add),
                 ),
                 OutlinedButton.icon(
                   onPressed: controller.caricamento

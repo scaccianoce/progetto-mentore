@@ -94,9 +94,12 @@ class _NotificheBackofficePageState extends State<NotificheBackofficePage> {
             children: <Widget>[
               Align(
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  'Notifiche',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    'Notifiche',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -220,11 +223,10 @@ class _NotificheMessaggiBackofficePageState
               onPressed: _caricamento ? null : _carica,
               icon: const Icon(Icons.refresh),
             ),
-            const SizedBox(width: 8),
-            FilledButton.icon(
+            IconButton(
+              tooltip: 'Nuova notifica manuale',
               onPressed: _schema == null ? null : _nuovoMessaggio,
-              icon: const Icon(Icons.send_outlined),
-              label: const Text('Nuova notifica'),
+              icon: const Icon(Icons.add),
             ),
           ],
         ),

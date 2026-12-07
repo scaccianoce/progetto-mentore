@@ -11,7 +11,8 @@ import 'menu_controller.dart';
 abstract final class MenuAzioni {
   static final Map<String, VoidCallback> primarie = <String, VoidCallback>{};
   static final Map<String, VoidCallback> secondarie = <String, VoidCallback>{};
-  static final Map<String, VoidCallback> aggiornamenti = <String, VoidCallback>{};
+  static final Map<String, VoidCallback> aggiornamenti =
+      <String, VoidCallback>{};
 }
 
 class MenuPage extends StatefulWidget {
@@ -127,7 +128,44 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Expanded(child: child!),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            SizedBox(
+                              height: 56,
+                              child: Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: Text(
+                                      AppMenuController.titoloPercorso(
+                                        percorso,
+                                        ruolo,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: _coloreNavigazione(
+                                          context,
+                                          percorso,
+                                        ),
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  ..._azioniPercorso(
+                                    context,
+                                    percorso: percorso,
+                                    ruolo: ruolo,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(child: child!),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -146,76 +184,11 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                actions: <Widget>[
-                  if (const <String>{
-                    '/notifiche',
-                    '/insegnamento',
-                    '/news',
-                    '/eventi',
-                    '/house-of-mentore',
-                    '/risorse-mentoring',
-                  }.contains(percorso))
-                    IconButton(
-                      tooltip: 'Aggiorna',
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
-                      ),
-                      onPressed: () {
-                        MenuAzioni.aggiornamenti[percorso]?.call();
-                        GoRouter.of(context).refresh();
-                      },
-                      icon: const Icon(Icons.refresh),
-                    ),
-                  if ((ruolo == AppRole.owner || ruolo == AppRole.organizer) &&
-                      const <String>{
-                        '/news',
-                        '/eventi',
-                        '/house-of-mentore',
-                        '/risorse-mentoring',
-                      }.contains(percorso))
-                    IconButton(
-                      tooltip: 'Nuovo',
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
-                      ),
-                      onPressed: () => MenuAzioni.primarie[percorso]?.call(),
-                      icon: const Icon(Icons.add),
-                    ),
-                  if (percorso == '/profilo') ...<Widget>[
-                    IconButton(
-                      tooltip: 'Modifica password',
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
-                      ),
-                      onPressed: () => MenuAzioni.secondarie[
-                        '/profilo/password'
-                      ]?.call(),
-                      icon: const Icon(Icons.password_outlined),
-                    ),
-                    if (ruolo == AppRole.owner || ruolo == AppRole.organizer)
-                      IconButton(
-                        tooltip: 'Modifica profilo',
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 40,
-                          minHeight: 40,
-                        ),
-                        onPressed: () => MenuAzioni.secondarie['/profilo/modifica']
-                            ?.call(),
-                        icon: const Icon(Icons.edit_outlined),
-                      ),
-                  ],
-                ],
+                actions: _azioniPercorso(
+                  context,
+                  percorso: percorso,
+                  ruolo: ruolo,
+                ),
               ),
               drawer: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(8, 8, 8, 12),
@@ -255,6 +228,67 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
     );
   }
 
+  List<Widget> _azioniPercorso(
+    BuildContext context, {
+    required String percorso,
+    required AppRole ruolo,
+  }) {
+    final azioni = <Widget>[];
+    if (const <String>{
+      '/notifiche',
+      '/insegnamento',
+      '/news',
+      '/eventi',
+      '/house-of-mentore',
+      '/risorse-mentoring',
+    }.contains(percorso)) {
+      azioni.add(
+        IconButton(
+          tooltip: 'Aggiorna',
+          onPressed: () {
+            MenuAzioni.aggiornamenti[percorso]?.call();
+            GoRouter.of(context).refresh();
+          },
+          icon: const Icon(Icons.refresh),
+        ),
+      );
+    }
+    if ((ruolo == AppRole.owner || ruolo == AppRole.organizer) &&
+        const <String>{
+          '/news',
+          '/eventi',
+          '/house-of-mentore',
+          '/risorse-mentoring',
+        }.contains(percorso)) {
+      azioni.add(
+        IconButton(
+          tooltip: 'Nuovo',
+          onPressed: () => MenuAzioni.primarie[percorso]?.call(),
+          icon: const Icon(Icons.add),
+        ),
+      );
+    }
+    if (percorso == '/profilo') {
+      azioni.add(
+        IconButton(
+          tooltip: 'Modifica password',
+          onPressed: () => MenuAzioni.secondarie['/profilo/password']?.call(),
+          icon: const Icon(Icons.password_outlined),
+        ),
+      );
+      if (ruolo == AppRole.owner || ruolo == AppRole.organizer) {
+        azioni.add(
+          IconButton(
+            tooltip: 'Modifica profilo',
+            onPressed: () => MenuAzioni.secondarie['/profilo/modifica']?.call(),
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        );
+      }
+    }
+    return azioni;
+  }
+
   void _cambiaPaginaConSwipe(
     BuildContext context,
     String percorso,
@@ -283,7 +317,6 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
     if (prossimo < 0 || prossimo >= disponibili.length) return;
     context.go(disponibili[prossimo]);
   }
-
 }
 
 class _NavigazioneMobile extends StatelessWidget {
@@ -391,12 +424,7 @@ List<String> _gruppoPerPercorso(String percorso) {
     <String>['/notifiche'],
     <String>['/mentee', '/mentore'],
     <String>['/eventi', '/house-of-mentore'],
-    <String>[
-      '/profilo',
-      '/insegnamento',
-      '/risorse-mentoring',
-      '/contatti',
-    ],
+    <String>['/profilo', '/insegnamento', '/risorse-mentoring', '/contatti'],
   ];
 
   for (final gruppo in gruppi) {
@@ -441,21 +469,16 @@ class _VoceNavigazioneMobile extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                area.icona,
-                size: 23,
-                color: accent,
-              ),
+              Icon(area.icona, size: 23, color: accent),
               const SizedBox(height: 3),
               Text(
                 area.titolo,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      fontWeight:
-                          selezionata ? FontWeight.w700 : FontWeight.w500,
-                      color: selezionata ? accent : colori.onSurfaceVariant,
-                    ),
+                  fontWeight: selezionata ? FontWeight.w700 : FontWeight.w500,
+                  color: selezionata ? accent : colori.onSurfaceVariant,
+                ),
               ),
             ],
           ),

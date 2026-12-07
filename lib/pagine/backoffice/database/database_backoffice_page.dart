@@ -69,14 +69,11 @@ class _DatabaseBackofficePageState extends State<DatabaseBackofficePage> {
     if (_errore != null) {
       return Center(child: Text('Impossibile leggere lo schema DB.\n$_errore'));
     }
-    final tabelle = [...?_schema?.tabelle]
-        .where((tabella) {
-          final nomi = _tabelleBase;
-          if (nomi != null) return nomi.contains(tabella.nome);
-          return tabella.eTabellaBase != false;
-        })
-        .toList()
-      ..sort((a, b) => a.nome.compareTo(b.nome));
+    final tabelle = [...?_schema?.tabelle].where((tabella) {
+      final nomi = _tabelleBase;
+      if (nomi != null) return nomi.contains(tabella.nome);
+      return tabella.eTabellaBase != false;
+    }).toList()..sort((a, b) => a.nome.compareTo(b.nome));
     if (tabelle.isEmpty) return const Center(child: Text('Nessuna tabella.'));
 
     // `Users` e una tab virtuale: proviene da auth.users tramite Edge Function,
@@ -107,8 +104,16 @@ class _DatabaseBackofficePageState extends State<DatabaseBackofficePage> {
           TabBar(
             isScrollable: true,
             tabs: [
-              const Tab(text: 'Users'),
-              for (final tabella in tabelle) Tab(text: tabella.nome),
+              const Tab(child: Text('Users', maxLines: 1)),
+              for (final tabella in tabelle)
+                Tab(
+                  child: Text(
+                    tabella.nome,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
           ),
           Expanded(
@@ -198,10 +203,10 @@ class _TabellaDatabaseEditorState extends State<_TabellaDatabaseEditor> {
           child: Row(
             children: [
               Expanded(child: Text('${_righe.length} record (max 500)')),
-              FilledButton.icon(
+              IconButton(
+                tooltip: 'Nuovo record',
                 onPressed: () => _editor(),
                 icon: const Icon(Icons.add),
-                label: const Text('Nuovo'),
               ),
             ],
           ),
@@ -279,7 +284,9 @@ class _TabellaDatabaseEditorState extends State<_TabellaDatabaseEditor> {
         await widget.controller.inserisci(widget.tabella.nome, valori);
       } else {
         if (_pk.isEmpty) {
-          throw StateError('La tabella non ha una chiave primaria modificabile.');
+          throw StateError(
+            'La tabella non ha una chiave primaria modificabile.',
+          );
         }
         await widget.controller.aggiorna(
           widget.tabella.nome,
@@ -296,8 +303,9 @@ class _TabellaDatabaseEditorState extends State<_TabellaDatabaseEditor> {
         e,
         messaggioGenerico: 'Impossibile salvare la riga.',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
     }
   }
 
@@ -323,12 +331,9 @@ class _TabellaDatabaseEditorState extends State<_TabellaDatabaseEditor> {
     );
     if (conferma != true) return;
     try {
-      await widget.controller.elimina(
-        widget.tabella.nome,
-        <String, dynamic>{
-          for (final campo in _pk) campo.nome: riga[campo.nome],
-        },
-      );
+      await widget.controller.elimina(widget.tabella.nome, <String, dynamic>{
+        for (final campo in _pk) campo.nome: riga[campo.nome],
+      });
       await _carica();
     } catch (e) {
       if (!mounted) return;
@@ -336,8 +341,9 @@ class _TabellaDatabaseEditorState extends State<_TabellaDatabaseEditor> {
         e,
         messaggioGenerico: 'Impossibile eliminare la riga.',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
     }
   }
 }
@@ -345,10 +351,7 @@ class _TabellaDatabaseEditorState extends State<_TabellaDatabaseEditor> {
 /// Tab virtuale per `auth.users`.
 /// Usa esclusivamente la Edge Function server-side: la service role non entra mai nel client.
 class _UsersAuthEditor extends StatefulWidget {
-  const _UsersAuthEditor({
-    required this.sessione,
-    required this.controller,
-  });
+  const _UsersAuthEditor({required this.sessione, required this.controller});
 
   final SessioneController sessione;
   final DatabaseBackofficeController controller;
@@ -494,7 +497,9 @@ class _UsersAuthEditorState extends State<_UsersAuthEditor> {
                                     'action': 'confirm_email',
                                     'user_id': id,
                                   }),
-                                  icon: const Icon(Icons.mark_email_read_outlined),
+                                  icon: const Icon(
+                                    Icons.mark_email_read_outlined,
+                                  ),
                                   label: const Text('Conferma email'),
                                 ),
                               OutlinedButton.icon(
@@ -508,8 +513,12 @@ class _UsersAuthEditorState extends State<_UsersAuthEditor> {
                                   'user_id': id,
                                   'banned': !bannato,
                                 }),
-                                icon: Icon(bannato ? Icons.lock_open : Icons.block),
-                                label: Text(bannato ? 'Riabilita' : 'Disabilita'),
+                                icon: Icon(
+                                  bannato ? Icons.lock_open : Icons.block,
+                                ),
+                                label: Text(
+                                  bannato ? 'Riabilita' : 'Disabilita',
+                                ),
                               ),
                               FilledButton.icon(
                                 onPressed: () => _elimina(id, email),
@@ -542,8 +551,9 @@ class _UsersAuthEditorState extends State<_UsersAuthEditor> {
         e,
         messaggioGenerico: 'Operazione non riuscita.',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
     }
   }
 

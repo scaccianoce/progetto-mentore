@@ -53,60 +53,58 @@ class _PartecipantiBackofficePageState
   /// Costruisce l’interfaccia grafica di questo componente.
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, vincoli) {
-          final mobile = vincoli.maxWidth < 760;
+    builder: (context, vincoli) {
+      final mobile = vincoli.maxWidth < 760;
 
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: mobile ? vincoli.maxWidth - 24 : 420,
-                      child: Text(
-                        'Partecipanti · dati da anagrafica + anagrafica_riservata',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Aggiorna',
-                      onPressed:
-                          controller.caricamento ? null : controller.carica,
-                      icon: const Icon(Icons.refresh),
-                    ),
-                    FilledButton.icon(
-                      onPressed: () => _nuovo(context),
-                      icon: const Icon(Icons.person_add_alt_1),
-                      label: const Text('Nuovo partecipante'),
-                    ),
-                    if (controller.soloOwner)
-                      OutlinedButton.icon(
-                        onPressed: controller.caricamento ||
-                                controller.salvataggio
-                            ? null
-                            : () => _importaPartecipanti(context),
-                        icon: const Icon(Icons.upload_file_outlined),
-                        label: const Text('Importa partecipanti'),
-                      ),
-                  ],
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: mobile ? vincoli.maxWidth - 24 : 420,
+                  child: Text(
+                    'Partecipanti · dati da anagrafica + anagrafica_riservata',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.all(12),
-                  itemCount: controller.partecipanti.length,
-                  itemBuilder: (context, i) =>
-                      _schedaPartecipante(controller.partecipanti[i]),
+                IconButton(
+                  tooltip: 'Aggiorna',
+                  onPressed: controller.caricamento ? null : controller.carica,
+                  icon: const Icon(Icons.refresh),
                 ),
-              ),
-            ],
-          );
-        },
+                IconButton(
+                  tooltip: 'Nuovo partecipante',
+                  onPressed: () => _nuovo(context),
+                      icon: const Icon(Icons.add),
+                ),
+                if (controller.soloOwner)
+                  OutlinedButton.icon(
+                    onPressed: controller.caricamento || controller.salvataggio
+                        ? null
+                        : () => _importaPartecipanti(context),
+                    icon: const Icon(Icons.upload_file_outlined),
+                    label: const Text('Importa partecipanti'),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: controller.partecipanti.length,
+              itemBuilder: (context, i) =>
+                  _schedaPartecipante(controller.partecipanti[i]),
+            ),
+          ),
+        ],
       );
+    },
+  );
 
   /// Costruisce la scheda relativa a partecipante.
   Widget _schedaPartecipante(Map<String, dynamic> p) {
@@ -146,10 +144,10 @@ class _PartecipantiBackofficePageState
                     onChanged: controller.caricamento
                         ? null
                         : (abilita) => _impostaGestioneInsegnamenti(
-                              context,
-                              id,
-                              abilita,
-                            ),
+                            context,
+                            id,
+                            abilita,
+                          ),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -184,7 +182,6 @@ class _PartecipantiBackofficePageState
       ),
     );
   }
-
 
   /// Apre insegnamenti.
   void _apriInsegnamenti(
@@ -240,10 +237,7 @@ class _PartecipantiBackofficePageState
         .toList();
 
     if (anni.isEmpty) {
-      _mostraErrore(
-        context,
-        'Non risultano anni accademici disponibili.',
-      );
+      _mostraErrore(context, 'Non risultano anni accademici disponibili.');
       return;
     }
 
@@ -518,13 +512,12 @@ class _PartecipantiBackofficePageState
       anno,
     );
 
-    final salva = await showDialog<bool>(
+    final salva =
+        await showDialog<bool>(
           context: context,
           builder: (context) => StatefulBuilder(
             builder: (context, setDialogState) => AlertDialog(
-              title: Text(
-                'Abilitazioni insegnamento · $anno',
-              ),
+              title: Text('Abilitazioni insegnamento · $anno'),
               content: SizedBox(
                 width: 560,
                 child: Column(
@@ -532,7 +525,9 @@ class _PartecipantiBackofficePageState
                   children: [
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Può scegliere un insegnamento precedente'),
+                      title: const Text(
+                        'Può scegliere un insegnamento precedente',
+                      ),
                       value: puoSelezionare,
                       onChanged: nonRichiesto
                           ? null
@@ -549,9 +544,8 @@ class _PartecipantiBackofficePageState
                       value: gestioneInsegnamenti,
                       onChanged: nonRichiesto
                           ? null
-                          : (v) => setDialogState(
-                                () => gestioneInsegnamenti = v,
-                              ),
+                          : (v) =>
+                                setDialogState(() => gestioneInsegnamenti = v),
                     ),
                     const Divider(),
                     SwitchListTile(
@@ -591,15 +585,13 @@ class _PartecipantiBackofficePageState
 
     if (!salva) return;
 
-    final errore = await controller.impostaAbilitazioniInsegnamento(
-      userId,
-      <String, bool>{
-        'insegnamento_selezione': puoSelezionare,
-        'insegnamento_creazione': gestioneInsegnamenti,
-        'insegnamento_modifica': gestioneInsegnamenti,
-        'insegnamento_non_richiesto': nonRichiesto,
-      },
-    );
+    final errore = await controller
+        .impostaAbilitazioniInsegnamento(userId, <String, bool>{
+          'insegnamento_selezione': puoSelezionare,
+          'insegnamento_creazione': gestioneInsegnamenti,
+          'insegnamento_modifica': gestioneInsegnamenti,
+          'insegnamento_non_richiesto': nonRichiesto,
+        });
 
     if (!context.mounted) return;
     _mostraErrore(context, errore);
@@ -630,10 +622,16 @@ class _PartecipantiBackofficePageState
               border: OutlineInputBorder(),
             ),
             items: const [
-              DropdownMenuItem(value: 'da_contattare', child: Text('Da contattare')),
+              DropdownMenuItem(
+                value: 'da_contattare',
+                child: Text('Da contattare'),
+              ),
               DropdownMenuItem(value: 'confermato', child: Text('Confermato')),
               DropdownMenuItem(value: 'rinuncia', child: Text('Non partecipa')),
-              DropdownMenuItem(value: 'nuovo', child: Text('Nuovo partecipante')),
+              DropdownMenuItem(
+                value: 'nuovo',
+                child: Text('Nuovo partecipante'),
+              ),
               DropdownMenuItem(value: 'sospeso', child: Text('Sospeso')),
             ],
             onChanged: (value) => stato = value ?? stato,
@@ -669,7 +667,8 @@ class _PartecipantiBackofficePageState
   ) async {
     final id = partecipante['user_id']?.toString();
     if (id == null || id.isEmpty) return;
-    final nome = '${partecipante['cognome'] ?? ''} ${partecipante['nome'] ?? ''}'.trim();
+    final nome =
+        '${partecipante['cognome'] ?? ''} ${partecipante['nome'] ?? ''}'.trim();
     final password = await _chiediPassword(
       context,
       titolo: 'Reimposta password',
@@ -712,11 +711,18 @@ class _PartecipantiBackofficePageState
                 TextField(
                   controller: conferma,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Conferma password'),
+                  decoration: const InputDecoration(
+                    labelText: 'Conferma password',
+                  ),
                 ),
                 if (errore != null) ...[
                   const SizedBox(height: 8),
-                  Text(errore!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  Text(
+                    errore!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -761,11 +767,14 @@ class _PartecipantiBackofficePageState
     );
     var attivo = riservato?['attivo'] != false;
     String? ruolo = controller.ruoli[partecipante['user_id'].toString()];
-    final salva = await showDialog<bool>(
+    final salva =
+        await showDialog<bool>(
           context: context,
           builder: (context) => StatefulBuilder(
             builder: (context, setDialogState) => AlertDialog(
-              title: Text('${partecipante['cognome'] ?? ''} ${partecipante['nome'] ?? ''}'),
+              title: Text(
+                '${partecipante['cognome'] ?? ''} ${partecipante['nome'] ?? ''}',
+              ),
               content: SizedBox(
                 width: 480,
                 child: Column(
@@ -780,16 +789,23 @@ class _PartecipantiBackofficePageState
                     TextField(
                       controller: note,
                       maxLines: 4,
-                      decoration: const InputDecoration(labelText: 'Note storiche riservate'),
+                      decoration: const InputDecoration(
+                        labelText: 'Note storiche riservate',
+                      ),
                     ),
                     // Il cambio di ruolo resta owner-only: l'organizer gestisce
                     // il partecipante ma non puo elevare privilegi applicativi.
-                    if (controller.soloOwner && controller.ruoliDisponibili.isNotEmpty)
+                    if (controller.soloOwner &&
+                        controller.ruoliDisponibili.isNotEmpty)
                       DropdownButtonFormField<String>(
                         initialValue: ruolo,
-                        decoration: const InputDecoration(labelText: 'Ruolo applicativo'),
+                        decoration: const InputDecoration(
+                          labelText: 'Ruolo applicativo',
+                        ),
                         items: controller.ruoliDisponibili
-                            .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                            .map(
+                              (v) => DropdownMenuItem(value: v, child: Text(v)),
+                            )
                             .toList(growable: false),
                         onChanged: (v) => ruolo = v,
                       ),
@@ -816,16 +832,14 @@ class _PartecipantiBackofficePageState
     }
     var errore = await controller.salvaRiservati(
       partecipante['user_id'].toString(),
-      <String, dynamic>{
-        'attivo': attivo,
-        'note_storiche': note.text,
-      },
+      <String, dynamic>{'attivo': attivo, 'note_storiche': note.text},
     );
     final ruoloSelezionato = ruolo;
     if (errore == null &&
         controller.soloOwner &&
         ruoloSelezionato != null &&
-        ruoloSelezionato != controller.ruoli[partecipante['user_id'].toString()]) {
+        ruoloSelezionato !=
+            controller.ruoli[partecipante['user_id'].toString()]) {
       errore = await controller.cambiaRuolo(
         partecipante['user_id'].toString(),
         ruoloSelezionato,
@@ -837,7 +851,6 @@ class _PartecipantiBackofficePageState
   }
 }
 
-
 /// Modello o componente interno “SezioneDati” usato esclusivamente da questo file.
 class _SezioneDati extends StatelessWidget {
   const _SezioneDati({required this.titolo, required this.dati});
@@ -848,36 +861,38 @@ class _SezioneDati extends StatelessWidget {
   /// Costruisce l’interfaccia grafica di questo componente.
   @override
   Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(titolo, style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 6),
-          if (dati.isEmpty)
-            const Text('—')
-          else
-            Wrap(
-              spacing: 20,
-              runSpacing: 8,
-              children: [
-                for (final voce in dati.entries.where((voce) => voce.key != 'user_id'))
-                  SizedBox(
-                    width: 300,
-                    child: Text.rich(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(titolo, style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(height: 6),
+      if (dati.isEmpty)
+        const Text('—')
+      else
+        Wrap(
+          spacing: 20,
+          runSpacing: 8,
+          children: [
+            for (final voce in dati.entries.where(
+              (voce) => voce.key != 'user_id',
+            ))
+              SizedBox(
+                width: 300,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
                       TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '${_etichetta(voce.key)}: ',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          TextSpan(text: _valore(voce.value)),
-                        ],
+                        text: '${_etichetta(voce.key)}: ',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                    ),
+                      TextSpan(text: _valore(voce.value)),
+                    ],
                   ),
-              ],
-            ),
-        ],
-      );
+                ),
+              ),
+          ],
+        ),
+    ],
+  );
 }
 
 /// Gestisce l’operazione interna “etichetta stato partecipazione” della pagina.
@@ -908,7 +923,7 @@ String _valore(Object? valore) {
 /// Mostra errore.
 void _mostraErrore(BuildContext context, String? errore) {
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(errore ?? 'Operazione completata.')),
-  );
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(errore ?? 'Operazione completata.')));
 }
