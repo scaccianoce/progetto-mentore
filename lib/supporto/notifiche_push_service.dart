@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +11,8 @@ import '../configurazione/firebase_config.dart';
 import '../dati/repository.dart';
 import 'notifica_sistema_stub.dart'
     if (dart.library.js_interop) 'notifica_sistema_web.dart';
+import 'dispositivo_info_stub.dart'
+    if (dart.library.js_interop) 'dispositivo_info_web.dart';
 
 /// Gestisce esclusivamente il canale push FCM del dispositivo.
 ///
@@ -24,6 +27,16 @@ class NotifichePushService {
   static const _chiaveTokenDisattivato = 'notifiche_token_disattivato_v1';
 
   final NotificheRepository _repository = NotificheRepository();
+  final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
+
+  static const AndroidNotificationChannel _canaleAndroid =
+      AndroidNotificationChannel(
+        'progetto_mentore',
+        'Progetto Mentore',
+        description: 'Notifiche del Progetto Mentore',
+        importance: Importance.high,
+      );
 
   FirebaseMessaging get _messaging => FirebaseMessaging.instance;
 
@@ -71,6 +84,8 @@ class NotifichePushService {
         );
       }
 
+      await _inizializzaNotificheLocali();
+
       await _messaging.setForegroundNotificationPresentationOptions(
         alert: true,
         badge: true,
@@ -102,7 +117,7 @@ class NotifichePushService {
         aggiornamenti.value++;
         unawaited(aggiornaNonLette());
         unawaited(
-          mostraNotificaSistema(
+          _mostraNotificaInPrimoPiano(
             titolo:
                 messaggio.notification?.title ??
                 messaggio.data['titolo']?.toString() ??
@@ -188,6 +203,12 @@ class NotifichePushService {
 
       if (versione != _versioneSessionePush) return;
 
+      await _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+
       if (impostazioni.authorizationStatus == AuthorizationStatus.denied) {
         debugPrint('[PushService] Permesso notifiche non concesso.');
         return;
@@ -198,6 +219,63 @@ class NotifichePushService {
     } catch (errore) {
       debugPrint('[PushService] Attivazione notifiche non riuscita: $errore');
     }
+  }
+
+  Future<void> _inizializzaNotificheLocali() async {
+    if (kIsWeb) return;
+
+    const impostazioniAndroid = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
+    const impostazioni = InitializationSettings(android: impostazioniAndroid);
+
+    await _localNotifications.initialize(
+      impostazioni,
+      onDidReceiveNotificationResponse: (risposta) {
+        final link = risposta.payload ?? './#/notifiche';
+        _apertureController.add(
+          RemoteMessage(data: <String, dynamic>{'link': link}),
+        );
+      },
+    );
+
+    await _localNotifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(_canaleAndroid);
+  }
+
+  Future<void> _mostraNotificaInPrimoPiano({
+    required String titolo,
+    required String messaggio,
+    required String link,
+  }) async {
+    if (kIsWeb) {
+      await mostraNotificaSistema(
+        titolo: titolo,
+        messaggio: messaggio,
+        link: link,
+      );
+      return;
+    }
+
+    await _localNotifications.show(
+      DateTime.now().millisecondsSinceEpoch.remainder(1 << 31),
+      titolo,
+      messaggio,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'progetto_mentore',
+          'Progetto Mentore',
+          channelDescription: 'Notifiche del Progetto Mentore',
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+        ),
+      ),
+      payload: link,
+    );
   }
 
   /// Aggiorna il badge delle notifiche senza bloccare l'app in caso di errore.
@@ -254,6 +332,7 @@ class NotifichePushService {
         token: token,
         piattaforma: piattaforma,
         deviceId: deviceId,
+        dispositivoInfo: _infoDispositivo(piattaforma),
       );
       await _salvaTokenDisattivato(false);
     } catch (errore) {
@@ -402,6 +481,13 @@ class NotifichePushService {
       TargetPlatform.iOS => 'ios',
       _ => null,
     };
+  }
+
+  String _infoDispositivo(String piattaforma) {
+    if (piattaforma == 'web') return descrizioneDispositivo();
+    if (piattaforma == 'android') return 'Android';
+    if (piattaforma == 'ios') return 'iOS';
+    return piattaforma;
   }
 
   /// Rilascia i listener associati al canale push.

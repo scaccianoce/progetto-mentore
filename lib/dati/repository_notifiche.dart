@@ -53,6 +53,7 @@ class NotificheRepository {
     required String token,
     required String piattaforma,
     required String deviceId,
+    String? dispositivoInfo,
   }) async {
     await _database.rpc(
       'notifiche_registra_dispositivo',
@@ -60,6 +61,7 @@ class NotificheRepository {
         'p_token': token,
         'p_piattaforma': piattaforma,
         'p_device_id': deviceId,
+        'p_dispositivo_info': dispositivoInfo,
       },
     );
   }
