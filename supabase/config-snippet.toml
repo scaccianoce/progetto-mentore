@@ -1,6 +1,6 @@
 # Aggiungi al supabase/config.toml se fai deploy via CLI.
 # Nel Dashboard equivale a disabilitare "Verify JWT" per questa funzione.
-[functions.notifiche-invia]
+[functions.notifiche]
 verify_jwt = false
 
 # La funzione verifica internamente l'header x-cron-secret.

@@ -97,7 +97,7 @@ BEGIN
   END IF;
 
   PERFORM net.http_post(
-    url := v_project_url || '/functions/v1/notifiche-invia',
+    url := v_project_url || '/functions/v1/notifiche',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'apikey', v_publishable_key,
@@ -144,7 +144,7 @@ SELECT cron.schedule(
       from vault.decrypted_secrets
       where name = 'notifiche_project_url'
       limit 1
-    ) || '/functions/v1/notifiche-invia',
+    ) || '/functions/v1/notifiche',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'apikey', (

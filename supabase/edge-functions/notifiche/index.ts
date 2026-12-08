@@ -790,7 +790,7 @@ Deno.serve(async (req: Request) => {
       messaggi: riepilogo,
     })
   } catch (error) {
-    console.error('ERRORE notifiche-invia:', error)
+    console.error('ERRORE notifiche:', error)
     return json({ error: errorMessage(error) }, 500)
   }
 })

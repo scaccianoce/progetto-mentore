@@ -32,7 +32,7 @@ select net.http_post(
       where name = 'notifiche_project_url'
       limit 1
     )
-    || '/functions/v1/notifiche-invia',
+    || '/functions/v1/notifiche',
 
 
     -- ---------------------------------------------------------------

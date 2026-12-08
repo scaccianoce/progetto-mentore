@@ -129,42 +129,44 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            SizedBox(
-                              height: 56,
-                              child: Row(
+                        child: percorso.startsWith('/gestione/')
+                            ? child!
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
-                                  Expanded(
-                                    child: Text(
-                                      AppMenuController.titoloPercorso(
-                                        percorso,
-                                        ruolo,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: _coloreNavigazione(
-                                          context,
-                                          percorso,
+                                  SizedBox(
+                                    height: 56,
+                                    child: Row(
+                                      children: <Widget>[
+                                        Expanded(
+                                          child: Text(
+                                            AppMenuController.titoloPercorso(
+                                              percorso,
+                                              ruolo,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: _coloreNavigazione(
+                                                context,
+                                                percorso,
+                                              ),
+                                              fontSize: 22,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
                                         ),
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                        ..._azioniPercorso(
+                                          context,
+                                          percorso: percorso,
+                                          ruolo: ruolo,
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  ..._azioniPercorso(
-                                    context,
-                                    percorso: percorso,
-                                    ruolo: ruolo,
-                                  ),
+                                  Expanded(child: child!),
                                 ],
                               ),
-                            ),
-                            Expanded(child: child!),
-                          ],
-                        ),
                       ),
                     ],
                   ),
@@ -175,7 +177,9 @@ class _MenuPageState extends State<MenuPage> with WidgetsBindingObserver {
             return Scaffold(
               appBar: AppBar(
                 title: Text(
-                  AppMenuController.titoloPercorso(percorso, ruolo),
+                  percorso.startsWith('/gestione/')
+                      ? ''
+                      : AppMenuController.titoloPercorso(percorso, ruolo),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

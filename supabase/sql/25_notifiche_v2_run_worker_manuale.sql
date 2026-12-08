@@ -46,7 +46,7 @@ WITH richiesta AS (
       FROM vault.decrypted_secrets
       WHERE name = 'notifiche_project_url'
       LIMIT 1
-    ) || '/functions/v1/notifiche-invia',
+    ) || '/functions/v1/notifiche',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'apikey', (
@@ -131,7 +131,7 @@ LIMIT 50;
 --     FROM vault.decrypted_secrets
 --     WHERE name = 'notifiche_project_url'
 --     LIMIT 1
---   ) || '/functions/v1/notifiche-invia',
+--   ) || '/functions/v1/notifiche',
 --   headers := jsonb_build_object(
 --     'Content-Type', 'application/json',
 --     'apikey', (

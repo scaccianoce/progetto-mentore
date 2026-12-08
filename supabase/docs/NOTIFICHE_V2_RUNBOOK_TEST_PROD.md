@@ -114,8 +114,8 @@ Atteso minimo:
 Gia fatto. Comandi di riferimento:
 
 ```bash
-supabase functions deploy notifiche-invia --project-ref <TEST_REF>
-supabase functions deploy notifiche-invia --project-ref <PROD_REF>
+supabase functions deploy notifiche --project-ref <TEST_REF>
+supabase functions deploy notifiche --project-ref <PROD_REF>
 ```
 
 Verifica presenza funzione:
@@ -172,7 +172,7 @@ supabase secrets set SMTP_REPLY_TO="xx.xx@unipa.it" --project-ref <PROD_REF>
 
 ### 4.3 Implementa invio email nella Edge function
 
-In notifiche-invia:
+In notifiche:
 - selezionare destinatari con email_stato = in_coda e email_programmata_per <= CURRENT_DATE
 - recuperare email utente da anagrafica
 - inviare con API Resend
@@ -181,7 +181,7 @@ In notifiche-invia:
   - errore: email_stato = fallita, email_errore = <messaggio>, email_tentativi = email_tentativi + 1
 - aggiornare notifiche_messaggi.stato in base a push+email aggregate
 
-Implementazione completata in [supabase/edge-functions/notifiche-invia/index.ts](../edge-functions/notifiche-invia/index.ts):
+Implementazione completata in [supabase/edge-functions/notifiche/index.ts](../edge-functions/notifiche/index.ts):
 - invio email reale via SMTP (Aruba)
 - aggiornamento stati `email_stato`, `email_inviata_at`, `email_errore`, `email_tentativi`
 - fallback errore esplicito se secret SMTP mancanti
@@ -195,14 +195,14 @@ Implementazione completata in [supabase/edge-functions/notifiche-invia/index.ts]
 Deploy funzione dopo patch:
 
 ```bash
-supabase functions deploy notifiche-invia --project-ref <TEST_REF>
-supabase functions deploy notifiche-invia --project-ref <PROD_REF>
+supabase functions deploy notifiche --project-ref <TEST_REF>
+supabase functions deploy notifiche --project-ref <PROD_REF>
 ```
 
 Verifica rapida post-deploy (manual trigger worker):
 
 ```bash
-curl -i "https://<PROJECT_REF>.supabase.co/functions/v1/notifiche-invia" \
+curl -i "https://<PROJECT_REF>.supabase.co/functions/v1/notifiche" \
   -H "Content-Type: application/json" \
   -H "apikey: <PUBLISHABLE_KEY>" \
   -H "x-cron-secret: <NOTIFICHE_CRON_SECRET>" \
@@ -259,7 +259,7 @@ dart pub global run flutterfire_cli:flutterfire configure
 ## 6) Messaggio programmato: quando parte
 
 Regola corrente:
-- il messaggio parte quando notifiche-invia viene invocata senza messaggio_id
+- il messaggio parte quando notifiche viene invocata senza messaggio_id
 - e programmata_per <= now()
 
 Quindi, con cron giornaliero, parte alla prima esecuzione utile dopo l'orario programmato.
@@ -271,7 +271,7 @@ Test rapido senza aspettare cron:
 Esempio HTTP:
 
 ```bash
-curl -i "https://<PROJECT_REF>.supabase.co/functions/v1/notifiche-invia" \
+curl -i "https://<PROJECT_REF>.supabase.co/functions/v1/notifiche" \
   -H "Content-Type: application/json" \
   -H "apikey: <PUBLISHABLE_KEY>" \
   -H "x-cron-secret: <NOTIFICHE_CRON_SECRET>" \
@@ -339,8 +339,8 @@ ORDER BY email_programmata_per;
 ### 8.2 Log Edge function
 
 ```bash
-supabase functions logs notifiche-invia --project-ref <TEST_REF>
-supabase functions logs notifiche-invia --project-ref <PROD_REF>
+supabase functions logs notifiche --project-ref <TEST_REF>
+supabase functions logs notifiche --project-ref <PROD_REF>
 ```
 
 ### 8.3 Alert minimi consigliati

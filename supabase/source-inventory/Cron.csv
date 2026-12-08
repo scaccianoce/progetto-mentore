@@ -13,7 +13,7 @@ jobid,schedule,command,nodename,nodeport,database,username,active,jobname
       where name = 'notifiche_project_url'
       limit 1
     )
-    || '/functions/v1/notifiche-invia',
+    || '/functions/v1/notifiche',
 
 
     -- ---------------------------------------------------------------

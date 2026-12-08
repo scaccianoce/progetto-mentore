@@ -3,7 +3,7 @@
 --
 -- Obiettivo:
 -- - creare un messaggio manuale SOLO email per un user_id specifico
--- - richiamare la edge-function notifiche-invia con quel messaggio
+-- - richiamare la edge-function notifiche con quel messaggio
 -- - ottenere subito messaggio_id e request_id per diagnosi
 --
 -- Prima di eseguire:
@@ -15,7 +15,7 @@ DO $block$
 DECLARE
   v_user_id uuid := '00000000-0000-0000-0000-000000000000'; -- TODO: sostituire
   v_titolo text := 'Test invio email da SQL';
-  v_testo text := 'Questa e'' una email di test inviata tramite edge-function notifiche-invia.';
+  v_testo text := 'Questa e'' una email di test inviata tramite edge-function notifiche.';
   v_anno text;
   v_messaggio_id uuid;
   v_request_id bigint;
@@ -79,7 +79,7 @@ BEGIN
       FROM vault.decrypted_secrets
       WHERE name = 'notifiche_project_url'
       LIMIT 1
-    ) || '/functions/v1/notifiche-invia',
+    ) || '/functions/v1/notifiche',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'apikey', (

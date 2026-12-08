@@ -21,7 +21,7 @@ Questa procedura applica la migrazione al sistema notifiche su un database gia e
    - notifiche_publishable_key
    - notifiche_cron_secret
 6. Deploy edge function aggiornata:
-   - funzione: notifiche-invia
+   - funzione: notifiche
 7. Crea almeno una regola test con `invia_push=true` e una con `invia_email=true`.
 8. Esegui un test manuale creando un messaggio da backoffice.
 
@@ -30,7 +30,7 @@ Questa procedura applica la migrazione al sistema notifiche su un database gia e
 1. Ripeti gli stessi step del TEST nello stesso ordine.
 2. Esegui 21_notifiche_v2_verify.sql e confronta output con TEST.
 3. Conferma che il job ogni minuto sia assente.
-4. Conferma il deploy della edge function notifiche-invia.
+4. Conferma il deploy della edge function notifiche.
 
 ## Comandi CLI utili (facoltativi)
 
@@ -38,7 +38,7 @@ Da root progetto:
 
 ```bash
 # deploy edge function
-supabase functions deploy notifiche-invia --project-ref <PROJECT_REF>
+supabase functions deploy notifiche --project-ref <PROJECT_REF>
 
 # elenco funzioni
 supabase functions list --project-ref <PROJECT_REF>
