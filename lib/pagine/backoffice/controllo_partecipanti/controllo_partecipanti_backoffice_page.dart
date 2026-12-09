@@ -71,10 +71,12 @@ class _ControlloPartecipantiBackofficePageState
 
   /// Costruisce il contenuto principale della pagina.
   Widget _contenuto() {
-    if (controller.caricamento)
+    if (controller.caricamento) {
       return const Center(child: CircularProgressIndicator());
-    if (controller.errore != null)
+    }
+    if (controller.errore != null) {
       return Center(child: Text(controller.errore!));
+    }
     if (controller.partecipanti.isEmpty) {
       return const Center(child: Text('Nessun partecipante per questo anno.'));
     }

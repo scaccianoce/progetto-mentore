@@ -371,22 +371,22 @@ class _InsegnamentiBackofficePageState
               spacing: 8,
               runSpacing: 8,
               children: [
-                PopupMenuButton<String>(
-                  tooltip: 'Azioni insegnamento',
-                  onSelected: (azione) {
-                    if (azione == 'modifica')
-                      _modificaInsegnamento(insegnamento);
-                    if (azione == 'elimina') _eliminaInsegnamento(insegnamento);
-                  },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'modifica', child: Text('Modifica')),
-                    PopupMenuItem(value: 'elimina', child: Text('Elimina')),
-                  ],
+                OutlinedButton.icon(
+                  onPressed: () => _modificaInsegnamento(insegnamento),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Modifica insegnamento'),
                 ),
                 IconButton(
                   tooltip: 'Nuovo mentoraggio',
                   onPressed: () => _nuovoMentoraggio(insegnamento),
                   icon: const Icon(Icons.add),
+                ),
+                OutlinedButton.icon(
+                  onPressed: controller.caricamento
+                      ? null
+                      : () => _eliminaInsegnamento(insegnamento),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Elimina insegnamento'),
                 ),
               ],
             ),
@@ -445,17 +445,10 @@ class _InsegnamentiBackofficePageState
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  PopupMenuButton<String>(
-                    tooltip: 'Azioni mentoraggio',
-                    onSelected: (azione) {
-                      if (azione == 'modifica') _modificaMentoraggio(m);
-                      if (azione == 'elimina') _eliminaMentoraggio(m);
-                    },
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(value: 'modifica', child: Text('Modifica')),
-                      if (m['stato']?.toString().trim().toLowerCase() != 'completato')
-                        const PopupMenuItem(value: 'elimina', child: Text('Elimina')),
-                    ],
+                  OutlinedButton.icon(
+                    onPressed: () => _modificaMentoraggio(m),
+                    icon: const Icon(Icons.edit_note_outlined),
+                    label: const Text('Modifica mentoraggio'),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => _gestisciTeam(m),
@@ -467,6 +460,15 @@ class _InsegnamentiBackofficePageState
                     onPressed: () => _gestisciVisite(m),
                     icon: const Icon(Icons.event_available_outlined),
                   ),
+                  if (m['stato']?.toString().trim().toLowerCase() !=
+                      'completato')
+                    OutlinedButton.icon(
+                      onPressed: controller.caricamento
+                          ? null
+                          : () => _eliminaMentoraggio(m),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Elimina mentoraggio'),
+                    ),
                 ],
               ),
             ),
@@ -1372,7 +1374,7 @@ class _DialogVisiteMentoraggioState extends State<_DialogVisiteMentoraggio> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
-                value: utenteId,
+                initialValue: utenteId,
                 decoration: const InputDecoration(
                   labelText: 'Mentore / senior',
                 ),
@@ -1418,30 +1420,17 @@ class _DialogVisiteMentoraggioState extends State<_DialogVisiteMentoraggio> {
       ),
     );
     if (risultato == null || utenteId == null) return;
-    await _salva(utenteId!, risultato, visitaId: esistente?['id']?.toString());
+    await _salva(utenteId!, risultato);
   }
 
   String _data(DateTime data) =>
       '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}/${data.year}';
 
-  Future<void> _salva(
-    String utenteId,
-    DateTime data, {
-    String? visitaId,
-  }) async {
+  Future<void> _salva(String utenteId, DateTime data) async {
     setState(() => _salvando = true);
     try {
-      if (visitaId != null && visitaId.isNotEmpty) {
-        await widget.controller.db.rpc(
-          'mentoraggio_visita_elimina_id',
-          parametri: {
-            'p_mentoraggio_id': widget.mentoraggioId,
-            'p_visita_id': visitaId,
-          },
-        );
-      }
       await widget.controller.db.rpc(
-        'mentoraggio_visita_aggiungi',
+        'mentoraggio_visita_salva',
         parametri: {
           'p_mentoraggio_id': widget.mentoraggioId,
           'p_data': data.toIso8601String().substring(0, 10),
@@ -1456,32 +1445,16 @@ class _DialogVisiteMentoraggioState extends State<_DialogVisiteMentoraggio> {
     }
   }
 
-  Future<void> _elimina(String utenteId, {Map<String, dynamic>? visita}) async {
+  Future<void> _elimina(String utenteId) async {
     setState(() => _salvando = true);
     try {
-      final elemento =
-          visita ??
-          _visite.firstWhere(
-            (e) => e['user_id']?.toString() == utenteId,
-            orElse: () => {},
-          );
-      if (elemento['id'] != null) {
-        await widget.controller.db.rpc(
-          'mentoraggio_visita_elimina_id',
-          parametri: {
-            'p_mentoraggio_id': widget.mentoraggioId,
-            'p_visita_id': elemento['id'].toString(),
-          },
-        );
-      } else {
-        await widget.controller.db.rpc(
-          'mentoraggio_visita_elimina',
-          parametri: {
-            'p_mentoraggio_id': widget.mentoraggioId,
-            'p_mentore_id': utenteId,
-          },
-        );
-      }
+      await widget.controller.db.rpc(
+        'mentoraggio_visita_elimina',
+        parametri: {
+          'p_mentoraggio_id': widget.mentoraggioId,
+          'p_mentore_id': utenteId,
+        },
+      );
       await widget.onAggiornato();
       if (!mounted) return;
       Navigator.pop(context);
@@ -1500,7 +1473,7 @@ class _DialogVisiteMentoraggioState extends State<_DialogVisiteMentoraggio> {
           : ListView.separated(
               shrinkWrap: true,
               itemCount: _visite.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
+              separatorBuilder: (_, _) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final visita = _visite[index];
                 final id = visita['user_id'].toString();
@@ -1519,9 +1492,7 @@ class _DialogVisiteMentoraggioState extends State<_DialogVisiteMentoraggio> {
                       ),
                       IconButton(
                         tooltip: 'Cancella',
-                        onPressed: _salvando
-                            ? null
-                            : () => _elimina(id, visita: visita),
+                        onPressed: _salvando ? null : () => _elimina(id),
                         icon: const Icon(Icons.delete_outline),
                       ),
                     ],

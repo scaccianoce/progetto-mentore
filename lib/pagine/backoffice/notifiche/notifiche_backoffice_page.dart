@@ -1149,7 +1149,7 @@ class _NotificheRegoleBackofficePageState
           children: <Widget>[
             Expanded(
               child: Text(
-                'Regole automatiche',
+                'Regole',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
