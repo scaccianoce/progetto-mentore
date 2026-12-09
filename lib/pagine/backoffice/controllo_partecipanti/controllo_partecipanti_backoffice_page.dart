@@ -24,8 +24,7 @@ class _ControlloPartecipantiBackofficePageState
   @override
   void initState() {
     super.initState();
-    controller = ControlloPartecipantiBackofficeController()
-      ..inizializza();
+    controller = ControlloPartecipantiBackofficeController()..inizializza();
   }
 
   @override
@@ -37,44 +36,45 @@ class _ControlloPartecipantiBackofficePageState
   /// Costruisce l’interfaccia grafica di questo componente.
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: controller,
-        builder: (context, _) => Column(
+    animation: controller,
+    builder: (context, _) => Column(
+      children: [
+        Row(
           children: [
-          Row(
-            children: [
-              SizedBox(
-                width: 220,
-                child: DropdownButtonFormField<String>(
-                  initialValue: controller.annoSelezionato,
-                  decoration:
-                      const InputDecoration(labelText: 'Anno accademico'),
-                  items: [
-                    for (final anno in controller.anni)
-                      DropdownMenuItem(value: anno, child: Text(anno)),
-                  ],
-                  onChanged: controller.caricamento
-                      ? null
-                      : controller.selezionaAnno,
-                ),
+            SizedBox(
+              width: 220,
+              child: DropdownButtonFormField<String>(
+                initialValue: controller.annoSelezionato,
+                decoration: const InputDecoration(labelText: 'Anno accademico'),
+                items: [
+                  for (final anno in controller.anni)
+                    DropdownMenuItem(value: anno, child: Text(anno)),
+                ],
+                onChanged: controller.caricamento
+                    ? null
+                    : controller.selezionaAnno,
               ),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Aggiorna',
-                onPressed: controller.carica,
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Expanded(child: _contenuto()),
-        ],
+            ),
+            const Spacer(),
+            IconButton(
+              tooltip: 'Aggiorna',
+              onPressed: controller.carica,
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
         ),
-      );
+        const SizedBox(height: 8),
+        Expanded(child: _contenuto()),
+      ],
+    ),
+  );
 
   /// Costruisce il contenuto principale della pagina.
   Widget _contenuto() {
-    if (controller.caricamento) return const Center(child: CircularProgressIndicator());
-    if (controller.errore != null) return Center(child: Text(controller.errore!));
+    if (controller.caricamento)
+      return const Center(child: CircularProgressIndicator());
+    if (controller.errore != null)
+      return Center(child: Text(controller.errore!));
     if (controller.partecipanti.isEmpty) {
       return const Center(child: Text('Nessun partecipante per questo anno.'));
     }
@@ -83,13 +83,11 @@ class _ControlloPartecipantiBackofficePageState
       itemCount: controller.partecipanti.length,
       itemBuilder: (context, index) {
         final r = controller.partecipanti[index];
-        final nome =
-            '${r.persona['cognome'] ?? ''} ${r.persona['nome'] ?? ''}'.trim();
+        final nome = '${r.persona['cognome'] ?? ''} ${r.persona['nome'] ?? ''}'
+            .trim();
         return Card(
           child: ExpansionTile(
-            title: Text(
-              nome.isEmpty ? r.persona['user_id'].toString() : nome,
-            ),
+            title: Text(nome.isEmpty ? r.persona['user_id'].toString() : nome),
             subtitle: Text(r.persona['email_unipa']?.toString() ?? ''),
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             children: [
@@ -127,8 +125,7 @@ class _ControlloPartecipantiBackofficePageState
                         : Icons.cancel_outlined,
                   ),
                   title: Text(evento.titolo),
-                  trailing:
-                      Text(evento.presente ? 'Presente' : 'Non presente'),
+                  trailing: Text(evento.presente ? 'Presente' : 'Non presente'),
                 ),
               const SizedBox(height: 12),
               _titolo('House of Mentore'),
@@ -154,127 +151,142 @@ class _ControlloPartecipantiBackofficePageState
 
   /// Costruisce la scheda relativa a mentee.
   Widget _schedaMentee(PercorsoMenteeControllo p) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            p.insegnamento,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          Text('Mentori / senior: ${_team(p.team)}'),
+          _statoMentoraggio(p.mentoraggio),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Text(
-                p.insegnamento,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              OutlinedButton.icon(
+                onPressed: () => _modificaInsegnamento(p.insegnamentoRiga),
+                icon: const Icon(Icons.menu_book_outlined),
+                label: const Text('Modifica insegnamento'),
               ),
-              Text('Mentori / senior: ${_team(p.team)}'),
-              _statoMentoraggio(p.mentoraggio),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _modificaInsegnamento(p.insegnamentoRiga),
-                    icon: const Icon(Icons.menu_book_outlined),
-                    label: const Text('Modifica insegnamento'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _modificaMentoraggio(p.mentoraggio),
-                    icon: const Icon(Icons.edit_note_outlined),
-                    label: const Text('Modifica mentoraggio'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _gestisciTeamMentoraggio(p.mentoraggio),
-                    icon: const Icon(Icons.groups_outlined),
-                    label: const Text('Mentori / senior'),
-                  ),
-                ],
+              OutlinedButton.icon(
+                onPressed: () => _modificaMentoraggio(p.mentoraggio),
+                icon: const Icon(Icons.edit_note_outlined),
+                label: const Text('Modifica mentoraggio'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _gestisciTeamMentoraggio(p.mentoraggio),
+                icon: const Icon(Icons.groups_outlined),
+                label: const Text('Mentori / senior'),
               ),
             ],
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   /// Costruisce la scheda relativa a mentore.
   Widget _schedaMentore(PercorsoMentoreControllo p) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            p.insegnamento,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          Text('Mentee: ${p.mentee}'),
+          Text('Ruolo: ${p.mioTipo}'),
+          Text('Co-mentore / senior: ${_team(p.altriTeam)}'),
+          _statoMentoraggio(p.mentoraggio),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Text(
-                p.insegnamento,
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              OutlinedButton.icon(
+                onPressed: () => _modificaInsegnamento(p.insegnamentoRiga),
+                icon: const Icon(Icons.menu_book_outlined),
+                label: const Text('Modifica insegnamento'),
               ),
-              Text('Mentee: ${p.mentee}'),
-              Text('Ruolo: ${p.mioTipo}'),
-              Text('Co-mentore / senior: ${_team(p.altriTeam)}'),
-              _statoMentoraggio(p.mentoraggio),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _modificaInsegnamento(p.insegnamentoRiga),
-                    icon: const Icon(Icons.menu_book_outlined),
-                    label: const Text('Modifica insegnamento'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _modificaMentoraggio(p.mentoraggio),
-                    icon: const Icon(Icons.edit_note_outlined),
-                    label: const Text('Modifica mentoraggio'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _gestisciTeamMentoraggio(p.mentoraggio),
-                    icon: const Icon(Icons.groups_outlined),
-                    label: const Text('Mentori / senior'),
-                  ),
-                ],
+              OutlinedButton.icon(
+                onPressed: () => _modificaMentoraggio(p.mentoraggio),
+                icon: const Icon(Icons.edit_note_outlined),
+                label: const Text('Modifica mentoraggio'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _gestisciTeamMentoraggio(p.mentoraggio),
+                icon: const Icon(Icons.groups_outlined),
+                label: const Text('Mentori / senior'),
               ),
             ],
           ),
-        ),
-      );
+        ],
+      ),
+    ),
+  );
 
   /// Gestisce l’operazione interna “stato mentoraggio” della pagina.
   Widget _statoMentoraggio(Map<String, dynamic> m) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    padding: const EdgeInsets.only(top: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 14,
+          runSpacing: 4,
           children: [
-            Wrap(
-              spacing: 14,
-              runSpacing: 4,
-              children: [
-                Text('Stato: ${m['stato'] ?? '—'}'),
-                Text('Visita 1: ${m['data_visita_1'] ?? '—'}'),
-                Text('Visita 2: ${m['data_visita_2'] ?? '—'}'),
-                if (m['data_visita_3'] != null)
-                  Text('Visita 3: ${m['data_visita_3']}'),
-                if (m['data_visita_4'] != null)
-                  Text('Visita 4: ${m['data_visita_4']}'),
-                Text('Focus group: ${m['data_focus_group'] ?? '—'}'),
-                Text('Incontro finale: ${m['data_incontro_finale'] ?? '—'}'),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              children: [
-                if ((m['scheda_sintesi_pdf_url']?.toString().trim() ?? '').isNotEmpty)
-                  TextButton.icon(
-                    onPressed: () => _apriPdf(m['scheda_sintesi_pdf_url'].toString()),
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
-                    label: const Text('Apri PDF'),
-                  ),
-              ],
-            ),
+            Text('Stato: ${m['stato'] ?? '—'}'),
+            Text('Visite: ${_riepilogoVisite(m)}'),
+            Text('Focus group: ${m['data_focus_group'] ?? '—'}'),
+            Text('Incontro finale: ${m['data_incontro_finale'] ?? '—'}'),
           ],
         ),
-      );
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            if ((m['scheda_sintesi_pdf_url']?.toString().trim() ?? '')
+                .isNotEmpty)
+              TextButton.icon(
+                onPressed: () =>
+                    _apriPdf(m['scheda_sintesi_pdf_url'].toString()),
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('Apri PDF'),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  String _riepilogoVisite(Map<String, dynamic> mentoraggio) {
+    final valore = mentoraggio['data_visita'];
+    if (valore is List && valore.isNotEmpty) {
+      final date = <String>[];
+      for (final elemento in valore) {
+        if (elemento is! Map || elemento['data'] == null) continue;
+        final data = elemento['data'].toString();
+        if (!date.contains(data)) date.add(data);
+      }
+      if (date.isNotEmpty) return date.join(' · ');
+    }
+    final legacy = [
+      mentoraggio['data_visita_1'],
+      mentoraggio['data_visita_2'],
+      mentoraggio['data_visita_3'],
+      mentoraggio['data_visita_4'],
+    ].where((v) => v != null && v.toString().trim().isNotEmpty);
+    return legacy.isEmpty ? '—' : legacy.join(' · ');
+  }
 
   /// Gestisce la modifica di insegnamento.
-  Future<void> _modificaInsegnamento(
-    Map<String, dynamic> insegnamento,
-  ) async {
+  Future<void> _modificaInsegnamento(Map<String, dynamic> insegnamento) async {
     final id = insegnamento['id']?.toString();
     if (id == null || id.isEmpty) return;
 
@@ -314,15 +326,14 @@ class _ControlloPartecipantiBackofficePageState
         e,
         messaggioGenerico: 'Impossibile modificare l’insegnamento.',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
     }
   }
 
   /// Gestisce la modifica di mentoraggio.
-  Future<void> _modificaMentoraggio(
-    Map<String, dynamic> mentoraggio,
-  ) async {
+  Future<void> _modificaMentoraggio(Map<String, dynamic> mentoraggio) async {
     final id = mentoraggio['id']?.toString();
     if (id == null || id.isEmpty) return;
 
@@ -366,8 +377,9 @@ class _ControlloPartecipantiBackofficePageState
         e,
         messaggioGenerico: 'Impossibile modificare il mentoraggio.',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
     }
   }
 
@@ -393,16 +405,12 @@ class _ControlloPartecipantiBackofficePageState
       };
 
       final personeAttive = persone
-          .where(
-            (p) => attivi[p['user_id']?.toString()] == true,
-          )
+          .where((p) => attivi[p['user_id']?.toString()] == true)
           .toList();
 
       final schema = await controller.caricaSchemaDatabase();
-      final tipi = schema
-              .tabella('mentoraggio_mentori')
-              ?.campo('tipo')
-              ?.valoriScelta ??
+      final tipi =
+          schema.tabella('mentoraggio_mentori')?.campo('tipo')?.valoriScelta ??
           const <String>[];
 
       if (!mounted) return;
@@ -423,7 +431,9 @@ class _ControlloPartecipantiBackofficePageState
               final nome =
                   '${persona['cognome'] ?? ''} ${persona['nome'] ?? ''}'.trim();
               if (email.isNotEmpty && nome.isNotEmpty) return '$email — $nome';
-              return email.isNotEmpty ? email : (nome.isNotEmpty ? nome : userId ?? '—');
+              return email.isNotEmpty
+                  ? email
+                  : (nome.isNotEmpty ? nome : userId ?? '—');
             }
 
             return AlertDialog(
@@ -441,9 +451,8 @@ class _ControlloPartecipantiBackofficePageState
                           padding: EdgeInsets.only(bottom: 12),
                           child: Text('Nessun mentore/senior associato.'),
                         ),
-                      for (final assegnazione in List<Map<String, dynamic>>.from(
-                        assegnazioni,
-                      ))
+                      for (final assegnazione
+                          in List<Map<String, dynamic>>.from(assegnazioni))
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           title: Text(
@@ -474,7 +483,9 @@ class _ControlloPartecipantiBackofficePageState
                                   messaggioGenerico:
                                       'Impossibile rimuovere l’assegnazione.',
                                 );
-                                ScaffoldMessenger.of(dialogContext).showSnackBar(
+                                ScaffoldMessenger.of(
+                                  dialogContext,
+                                ).showSnackBar(
                                   SnackBar(content: Text(eccezione.messaggio)),
                                 );
                               }
@@ -576,8 +587,9 @@ class _ControlloPartecipantiBackofficePageState
         e,
         messaggioGenerico: 'Impossibile gestire mentori/senior.',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(eccezione.messaggio)));
     }
   }
 
@@ -588,41 +600,30 @@ class _ControlloPartecipantiBackofficePageState
       final uri = Uri.tryParse(url);
 
       if (uri == null ||
-          !await launchUrl(
-            uri,
-            mode: LaunchMode.externalApplication,
-          )) {
-        throw const AppException(
-          'Impossibile aprire il documento.',
-        );
+          !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        throw const AppException('Impossibile aprire il documento.');
       }
     } catch (e) {
       if (!mounted) return;
       final errore = AppErrorMapper.converti(
         e,
-        messaggioGenerico:
-            'Impossibile aprire la scheda di sintesi.',
+        messaggioGenerico: 'Impossibile aprire la scheda di sintesi.',
       );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errore.messaggio)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(errore.messaggio)));
     }
   }
 
-
   /// Gestisce l’operazione interna “titolo” della pagina.
   Widget _titolo(String testo) => Align(
-        alignment: Alignment.centerLeft,
-        child: Text(
-          testo,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-      );
+    alignment: Alignment.centerLeft,
+    child: Text(testo, style: const TextStyle(fontWeight: FontWeight.bold)),
+  );
 
   /// Gestisce l’operazione interna “team” della pagina.
-  String _team(List<MembroTeamControllo> team) => team.isEmpty
-      ? '—'
-      : team.map((m) => '${m.nome} (${m.tipo})').join(', ');
+  String _team(List<MembroTeamControllo> team) =>
+      team.isEmpty ? '—' : team.map((m) => '${m.nome} (${m.tipo})').join(', ');
 }
 
 extension<T> on Iterable<T> {

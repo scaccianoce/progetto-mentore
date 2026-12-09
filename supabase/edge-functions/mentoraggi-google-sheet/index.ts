@@ -18,6 +18,7 @@ type RuntimeConfig = {
 };
 
 const fallbackMappings: Mapping[] = [
+  { campoSorgente: "data_visita", colonnaGoogle: "data_visita" },
   { campoSorgente: "data_visita_1", colonnaGoogle: "data_visita_1" },
   { campoSorgente: "data_visita_2", colonnaGoogle: "data_visita_2" },
   { campoSorgente: "data_focus_group", colonnaGoogle: "data_focus_group" },

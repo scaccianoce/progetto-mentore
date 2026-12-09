@@ -132,7 +132,8 @@ SELECT
 
   sr.senior_user_id,
   coalesce(sr.senior_supporto, '') AS senior_supporto,
-  coalesce(sr.email_senior, '') AS email_senior
+  coalesce(sr.email_senior, '') AS email_senior,
+  m.data_visita AS data_visita
 FROM public.mentoraggi m
 JOIN public.insegnamenti i ON i.id = m.insegnamento_id
 JOIN public.anagrafica docente ON docente.user_id = i.docente_id

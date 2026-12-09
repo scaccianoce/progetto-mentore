@@ -37,10 +37,7 @@ class _MentorePageState extends State<MentorePage> {
     'stato_mentoraggio',
     'stato',
     'osservazioni_aula',
-    'data_visita_1',
-    'data_visita_2',
-    'data_visita_3',
-    'data_visita_4',
+    'data_visita',
     'osservazioni_focus_group',
     'data_focus_group',
     'data_incontro_finale',
@@ -57,10 +54,7 @@ class _MentorePageState extends State<MentorePage> {
       'stato_mentoraggio',
       'stato',
       'osservazioni_aula',
-      'data_visita_1',
-      'data_visita_2',
-      'data_visita_3',
-      'data_visita_4',
+      'data_visita',
       'osservazioni_focus_group',
       'data_focus_group',
       'data_incontro_finale',
@@ -156,7 +150,9 @@ class _MentorePageState extends State<MentorePage> {
                         final elenco = _elencoMentoraggi();
                         final dettaglio = Card(
                           margin: EdgeInsets.zero,
-                          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHigh,
                           child: _dettaglio(),
                         );
                         if (constraints.maxWidth >= 800) {
@@ -168,13 +164,16 @@ class _MentorePageState extends State<MentorePage> {
                             ],
                           );
                         }
-                        if (_mostraDettaglioMobile && controller.selezionato != null) {
+                        if (_mostraDettaglioMobile &&
+                            controller.selezionato != null) {
                           return Column(
                             children: <Widget>[
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: TextButton.icon(
-                                  onPressed: () => setState(() => _mostraDettaglioMobile = false),
+                                  onPressed: () => setState(
+                                    () => _mostraDettaglioMobile = false,
+                                  ),
                                   icon: const Icon(Icons.arrow_back),
                                   label: const Text('Tutti i mentoraggi'),
                                 ),
@@ -238,121 +237,125 @@ class _MentorePageState extends State<MentorePage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: <Widget>[
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final titolo = Text(
-              'Ruolo mentore · ${percorso.mentoraggio['anno_accademico'] ?? ''}',
-              style: Theme.of(context).textTheme.headlineSmall,
-            );
-            if (!percorso.annoCorrente) {
-              return titolo;
-            }
-            final pulsante = FilledButton.icon(
-              onPressed: controller.salvataggio ? null : _modifica,
-              icon: const Icon(Icons.edit),
-              label: const Text('Modifica'),
-            );
-            if (constraints.maxWidth < 700) {
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final titolo = Text(
+                'Ruolo mentore · ${percorso.mentoraggio['anno_accademico'] ?? ''}',
+                style: Theme.of(context).textTheme.headlineSmall,
+              );
+              if (!percorso.annoCorrente) {
+                return titolo;
+              }
+              final pulsante = FilledButton.icon(
+                onPressed: controller.salvataggio ? null : _modifica,
+                icon: const Icon(Icons.edit),
+                label: const Text('Modifica'),
+              );
+              if (constraints.maxWidth < 700) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    titolo,
+                    const SizedBox(height: 12),
+                    pulsante,
+                  ],
+                );
+              }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   titolo,
                   const SizedBox(height: 12),
-                  pulsante,
+                  Align(alignment: Alignment.centerLeft, child: pulsante),
                 ],
               );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                titolo,
-                const SizedBox(height: 12),
-                Align(alignment: Alignment.centerLeft, child: pulsante),
-              ],
-            );
-          },
-        ),
-        _rigaInformazione(
-          'Insegnamento',
-          percorso.insegnamento['insegnamento']?.toString() ?? '',
-        ),
-        _rigaInformazione(
-          'Semestre',
-          percorso.insegnamento['semestre']?.toString() ?? '',
-        ),
-        _rigaInformazione(
-          'Mentee',
-          '${percorso.docente['nome'] ?? ''} ${percorso.docente['cognome'] ?? ''}'
-              .trim(),
-        ),
-        _rigaInformazione(
-          'Ruolo svolto',
-          percorso.mioRuolo.isEmpty ? '—' : percorso.mioRuolo,
-        ),
-        if (!percorso.annoCorrente)
-          const ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.lock_outline),
-            title: Text(
-              'Mentoraggio storico',
-              style: TextStyle(fontWeight: FontWeight.bold),
+            },
+          ),
+          _rigaInformazione(
+            'Insegnamento',
+            percorso.insegnamento['insegnamento']?.toString() ?? '',
+          ),
+          _rigaInformazione(
+            'Semestre',
+            percorso.insegnamento['semestre']?.toString() ?? '',
+          ),
+          _rigaInformazione(
+            'Mentee',
+            '${percorso.docente['nome'] ?? ''} ${percorso.docente['cognome'] ?? ''}'
+                .trim(),
+          ),
+          _rigaInformazione(
+            'Ruolo svolto',
+            percorso.mioRuolo.isEmpty ? '—' : percorso.mioRuolo,
+          ),
+          if (!percorso.annoCorrente)
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.lock_outline),
+              title: Text(
+                'Mentoraggio storico',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(
+                'I mentoraggi degli anni precedenti sono consultabili ma non modificabili.',
+              ),
             ),
-            subtitle: Text(
-              'I mentoraggi degli anni precedenti sono consultabili ma non modificabili.',
+          const Divider(),
+          Text('Team', style: Theme.of(context).textTheme.titleMedium),
+          ...percorso.team.map(
+            (mentore) => ListTile(
+              title: Text(
+                '${mentore['nome'] ?? ''} ${mentore['cognome'] ?? ''}'.trim(),
+              ),
+              subtitle: Text(mentore['tipo']?.toString() ?? ''),
             ),
           ),
-        const Divider(),
-        Text('Team', style: Theme.of(context).textTheme.titleMedium),
-        ...percorso.team.map(
-          (mentore) => ListTile(
-            title: Text(
-              '${mentore['nome'] ?? ''} ${mentore['cognome'] ?? ''}'.trim(),
+          const Divider(),
+          _campiMentoraggio(
+            percorso.mentoraggio,
+            percorso.team,
+            modificabile: percorso.annoCorrente,
+          ),
+          SondaggiMentoraggioCard(
+            key: ValueKey(percorso.mentoraggio['id']),
+            mentoraggio: percorso.mentoraggio,
+            puoCreare: percorso.team.any(
+              (persona) =>
+                  persona['user_id'] == controller.db.userIdCorrente &&
+                  persona['tipo'] == 'mentor',
             ),
-            subtitle: Text(mentore['tipo']?.toString() ?? ''),
+            solaLettura: !percorso.annoCorrente,
+            onAggiornato: controller.carica,
           ),
-        ),
-        const Divider(),
-        _campiMentoraggio(percorso.mentoraggio),
-        SondaggiMentoraggioCard(
-          key: ValueKey(percorso.mentoraggio['id']),
-          mentoraggio: percorso.mentoraggio,
-          puoCreare: percorso.team.any(
-            (persona) =>
-                persona['user_id'] == controller.db.userIdCorrente &&
-                persona['tipo'] == 'mentor',
+          const Divider(height: 28),
+          _SchedaSintesiFileCard(
+            mentoraggio: percorso.mentoraggio,
+            controller: controller,
+            solaLettura: !percorso.annoCorrente,
+            onAggiornato: controller.carica,
           ),
-          solaLettura: !percorso.annoCorrente,
-          onAggiornato: controller.carica,
-        ),
-        const Divider(height: 28),
-        _SchedaSintesiFileCard(
-          mentoraggio: percorso.mentoraggio,
-          controller: controller,
-          solaLettura: !percorso.annoCorrente,
-          onAggiornato: controller.carica,
-        ),
-        if (percorso.annoCorrente &&
-            _percorsiPrecedentiConScheda.isNotEmpty) ...[
-          const Divider(height: 40),
-          Text(
-            'Percorsi precedenti',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          for (final storico in _percorsiPrecedentiConScheda) ...[
+          if (percorso.annoCorrente &&
+              _percorsiPrecedentiConScheda.isNotEmpty) ...[
+            const Divider(height: 40),
             Text(
-              '${storico.insegnamento['insegnamento'] ?? ''} · '
-              '${storico.mentoraggio['anno_accademico'] ?? ''}',
-              style: Theme.of(context).textTheme.titleMedium,
+              'Percorsi precedenti',
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            _SchedaSintesiFileCard(
-              mentoraggio: storico.mentoraggio,
-              controller: controller,
-              solaLettura: true,
-            ),
-            const Divider(height: 32),
+            const SizedBox(height: 8),
+            for (final storico in _percorsiPrecedentiConScheda) ...[
+              Text(
+                '${storico.insegnamento['insegnamento'] ?? ''} · '
+                '${storico.mentoraggio['anno_accademico'] ?? ''}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              _SchedaSintesiFileCard(
+                mentoraggio: storico.mentoraggio,
+                controller: controller,
+                solaLettura: true,
+              ),
+              const Divider(height: 32),
+            ],
           ],
-        ],
         ],
       ),
     );
@@ -366,7 +369,11 @@ class _MentorePageState extends State<MentorePage> {
   );
 
   /// Visualizza i campi del mentoraggio con un ordine autonomo per il Mentore.
-  Widget _campiMentoraggio(Map<String, dynamic> valori) {
+  Widget _campiMentoraggio(
+    Map<String, dynamic> valori,
+    List<Map<String, dynamic>> team, {
+    required bool modificabile,
+  }) {
     return FutureBuilder<SchemaDatabase>(
       future: controller.caricaSchemaDatabase(),
       builder: (context, snapshot) {
@@ -379,6 +386,11 @@ class _MentorePageState extends State<MentorePage> {
             .where(
               (campo) =>
                   campo.visibilePer(partecipante: true) &&
+                  campo.nome != 'data_visita_1' &&
+                  campo.nome != 'data_visita_2' &&
+                  campo.nome != 'data_visita_3' &&
+                  campo.nome != 'data_visita_4' &&
+                  campo.nome != 'data_visita' &&
                   valori.containsKey(campo.nome),
             )
             .toList(growable: false);
@@ -403,6 +415,12 @@ class _MentorePageState extends State<MentorePage> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const Divider(),
+            _visiteMentoraggio(
+              valori['data_visita'],
+              team,
+              mentoraggioId: valori['id']?.toString() ?? '',
+              modificabile: modificabile,
+            ),
             for (final campo in campi)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -416,6 +434,117 @@ class _MentorePageState extends State<MentorePage> {
         );
       },
     );
+  }
+
+  Widget _visiteMentoraggio(
+    Object? valore,
+    List<Map<String, dynamic>> team, {
+    required String mentoraggioId,
+    required bool modificabile,
+  }) {
+    final elementi = valore is List
+        ? valore.whereType<Map>().map(Map<String, dynamic>.from).toList()
+        : <Map<String, dynamic>>[];
+    final nomi = <String, String>{
+      for (final persona in team)
+        if (persona['user_id'] != null)
+          persona['user_id'].toString():
+              '${persona['nome'] ?? ''} ${persona['cognome'] ?? ''}'.trim(),
+    };
+    final raggruppate = <String, List<String>>{};
+    for (final elemento in elementi) {
+      final data = elemento['data']?.toString().trim() ?? '';
+      if (data.isEmpty) continue;
+      final userId = elemento['user_id']?.toString() ?? '';
+      final nome = nomi[userId] ?? elemento['tipo']?.toString() ?? 'Visita';
+      raggruppate.putIfAbsent(data, () => <String>[]).add(nome);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            const Expanded(
+              child: Text(
+                'Visite',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            if (modificabile)
+              PopupMenuButton<String>(
+                tooltip: 'Gestisci la mia visita',
+                onSelected: (azione) {
+                  if (azione == 'salva') _modificaVisita(mentoraggioId);
+                  if (azione == 'elimina') _eliminaVisita(mentoraggioId);
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'salva',
+                    child: Text('Inserisci/modifica'),
+                  ),
+                  PopupMenuItem(value: 'elimina', child: Text('Cancella')),
+                ],
+                icon: const Icon(Icons.more_vert),
+              ),
+          ],
+        ),
+        if (raggruppate.isEmpty)
+          const Text('Nessuna visita registrata')
+        else
+          ...raggruppate.entries.map(
+            (entry) => Text('${entry.key} — ${entry.value.join(', ')}'),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _modificaVisita(String mentoraggioId) async {
+    final data = await showDatePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      initialDate: DateTime.now(),
+    );
+    if (data == null) return;
+    try {
+      await controller.salvaVisita(mentoraggioId: mentoraggioId, data: data);
+      await controller.carica();
+    } catch (errore) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Salvataggio visita non riuscito: $errore')),
+      );
+    }
+  }
+
+  Future<void> _eliminaVisita(String mentoraggioId) async {
+    final conferma = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancellare la visita?'),
+        content: const Text('La data della tua visita verrà rimossa.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annulla'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Cancella'),
+          ),
+        ],
+      ),
+    );
+    if (conferma != true) return;
+    try {
+      await controller.eliminaVisita(mentoraggioId: mentoraggioId);
+      await controller.carica();
+    } catch (errore) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Cancellazione visita non riuscita: $errore')),
+      );
+    }
   }
 
   /// Converte il valore di un campo nel widget di sola visualizzazione.

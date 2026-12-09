@@ -3,6 +3,9 @@
 [functions.notifiche]
 verify_jwt = false
 
-# La funzione verifica internamente l'header x-cron-secret.
-[functions.notifiche-push-test]
+# Le funzioni interne verificano autonomamente x-notifiche-internal-secret.
+[functions.send-email]
+verify_jwt = false
+
+[functions.send-notifiche-push]
 verify_jwt = false

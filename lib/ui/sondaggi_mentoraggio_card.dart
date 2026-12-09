@@ -184,19 +184,36 @@ class _SondaggiMentoraggioCardState extends State<SondaggiMentoraggioCard> {
     final tipo = sondaggio['tipo'] as String;
     String? campo;
     if (tipo == 'visita') {
+      final visite = (widget.mentoraggio['data_visita'] is List)
+          ? (widget.mentoraggio['data_visita'] as List)
+                .whereType<Map>()
+                .where((e) => e['user_id'] != null && e['data'] != null)
+                .toList()
+          : <Map>[];
       campo = await showDialog<String>(
         context: context,
         builder: (context) => SimpleDialog(
           title: const Text('Quale visita aggiornare?'),
-          children: [
-            for (var i = 1; i <= 4; i++)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, 'data_visita_$i'),
-                child: Text(
-                  'Visita $i — ${widget.mentoraggio['data_visita_$i'] ?? 'nessuna data'}',
-                ),
-              ),
-          ],
+          children: visite.isNotEmpty
+              ? [
+                  for (final visita in visite)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(
+                        context,
+                        'data_visita:${visita['user_id']}',
+                      ),
+                      child: Text('Visita · ${visita['data']}'),
+                    ),
+                ]
+              : [
+                  for (var i = 1; i <= 4; i++)
+                    SimpleDialogOption(
+                      onPressed: () => Navigator.pop(context, 'data_visita_$i'),
+                      child: Text(
+                        'Visita $i — ${widget.mentoraggio['data_visita_$i'] ?? 'nessuna data'}',
+                      ),
+                    ),
+                ],
         ),
       );
       if (campo == null || !mounted) return;
@@ -205,7 +222,18 @@ class _SondaggiMentoraggioCardState extends State<SondaggiMentoraggioCard> {
     } else if (tipo == 'finale') {
       campo = 'data_incontro_finale';
     }
-    final valore = campo == null ? null : widget.mentoraggio[campo]?.toString();
+    final valore = campo?.startsWith('data_visita:') == true
+        ? ((widget.mentoraggio['data_visita'] as List?)
+              ?.whereType<Map>()
+              .cast<Map<String, dynamic>>()
+              .firstWhere(
+                (e) => 'data_visita:${e['user_id']}' == campo,
+                orElse: () => <String, dynamic>{},
+              )['data']
+              ?.toString())
+        : campo == null
+        ? null
+        : widget.mentoraggio[campo]?.toString();
     final approvato = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

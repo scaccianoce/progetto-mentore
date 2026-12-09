@@ -455,6 +455,11 @@ class _InsegnamentiBackofficePageState
                     icon: const Icon(Icons.groups_outlined),
                     label: const Text('Mentori / senior'),
                   ),
+                  IconButton(
+                    tooltip: 'Gestisci visite',
+                    onPressed: () => _gestisciVisite(m),
+                    icon: const Icon(Icons.event_available_outlined),
+                  ),
                   if (m['stato']?.toString().trim().toLowerCase() !=
                       'completato')
                     OutlinedButton.icon(
@@ -475,7 +480,7 @@ class _InsegnamentiBackofficePageState
                 Text('Stato: ${m['stato'] ?? '—'}'),
                 Text('Data inizio: ${m['data_inizio'] ?? '—'}'),
                 Text('Data fine: ${m['data_fine'] ?? '—'}'),
-                Text('Visita 1: ${m['data_visita_1'] ?? '—'}'),
+                Text('Visite: ${_riepilogoVisite(m, team)}'),
                 Text('Focus group: ${m['data_focus_group'] ?? '—'}'),
               ],
             ),
@@ -496,6 +501,37 @@ class _InsegnamentiBackofficePageState
         ),
       ),
     );
+  }
+
+  String _riepilogoVisite(
+    Map<String, dynamic> mentoraggio,
+    List<Map<String, dynamic>> team,
+  ) {
+    final elementi = mentoraggio['data_visita'] is List
+        ? (mentoraggio['data_visita'] as List)
+              .whereType<Map>()
+              .map(Map<String, dynamic>.from)
+              .toList()
+        : <Map<String, dynamic>>[];
+    if (elementi.isEmpty) return '—';
+    final nomi = <String, String>{
+      for (final assegnazione in team)
+        if (assegnazione['mentore_id'] != null)
+          assegnazione['mentore_id'].toString(): controller.etichettaPersona(
+            assegnazione['mentore_id']?.toString(),
+          ),
+    };
+    final perData = <String, List<String>>{};
+    for (final elemento in elementi) {
+      final data = elemento['data']?.toString() ?? '—';
+      final id = elemento['user_id']?.toString() ?? '';
+      perData
+          .putIfAbsent(data, () => <String>[])
+          .add(nomi[id] ?? elemento['tipo']?.toString() ?? '—');
+    }
+    return perData.entries
+        .map((entry) => '${entry.key} (${entry.value.join(', ')})')
+        .join(' · ');
   }
 
   /// Elimina mentoraggio.
@@ -763,6 +799,24 @@ class _InsegnamentiBackofficePageState
       builder: (dialogContext) => _DialogTeamMentoraggio(
         controller: controller,
         mentoraggioId: mentoraggioId,
+        onAggiornato: () async {
+          await controller.carica();
+          if (mounted) setState(() {});
+        },
+      ),
+    );
+  }
+
+  Future<void> _gestisciVisite(Map<String, dynamic> mentoraggio) async {
+    final mentoraggioId = mentoraggio['id']?.toString();
+    if (mentoraggioId == null || mentoraggioId.isEmpty) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => _DialogVisiteMentoraggio(
+        controller: controller,
+        mentoraggioId: mentoraggioId,
+        mentoraggio: mentoraggio,
         onAggiornato: () async {
           await controller.carica();
           if (mounted) setState(() {});
@@ -1254,4 +1308,209 @@ class _SchedaSintesiFileCardState extends State<_SchedaSintesiFileCard> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(testo)));
   }
+}
+
+class _DialogVisiteMentoraggio extends StatefulWidget {
+  const _DialogVisiteMentoraggio({
+    required this.controller,
+    required this.mentoraggioId,
+    required this.mentoraggio,
+    required this.onAggiornato,
+  });
+
+  final InsegnamentiBackofficeController controller;
+  final String mentoraggioId;
+  final Map<String, dynamic> mentoraggio;
+  final Future<void> Function() onAggiornato;
+
+  @override
+  State<_DialogVisiteMentoraggio> createState() =>
+      _DialogVisiteMentoraggioState();
+}
+
+class _DialogVisiteMentoraggioState extends State<_DialogVisiteMentoraggio> {
+  late List<Map<String, dynamic>> _visite;
+  late List<Map<String, dynamic>> _team;
+  bool _salvando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _team = widget.controller.assegnazioni
+        .where((r) => r['mentoraggio_id']?.toString() == widget.mentoraggioId)
+        .map((r) => Map<String, dynamic>.from(r))
+        .toList();
+    _visite = _listaVisite(widget.mentoraggio['data_visita']);
+  }
+
+  List<Map<String, dynamic>> _listaVisite(Object? valore) {
+    if (valore is! List) return [];
+    return valore
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .where((e) => e['data'] != null && e['user_id'] != null)
+        .toList();
+  }
+
+  String _nome(String id) => widget.controller.etichettaPersona(id);
+
+  String _tipo(String? tipo) => tipo == 'senior' ? 'Senior' : 'Mentore';
+
+  Future<void> _modifica([Map<String, dynamic>? esistente]) async {
+    if (_team.isEmpty) return;
+    final iniziale =
+        esistente?['user_id']?.toString() ??
+        _team.first['mentore_id']?.toString();
+    var utenteId = iniziale;
+    var data =
+        DateTime.tryParse(esistente?['data']?.toString() ?? '') ??
+        DateTime.now();
+    final risultato = await showDialog<DateTime>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(esistente == null ? 'Nuova visita' : 'Modifica visita'),
+        content: StatefulBuilder(
+          builder: (context, setDialogState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                value: utenteId,
+                decoration: const InputDecoration(
+                  labelText: 'Mentore / senior',
+                ),
+                items: _team.map((r) {
+                  final id = r['mentore_id']?.toString();
+                  return DropdownMenuItem(
+                    value: id,
+                    child: Text(
+                      '${_nome(id ?? '')} · ${_tipo(r['tipo']?.toString())}',
+                    ),
+                  );
+                }).toList(),
+                onChanged: (value) => setDialogState(() => utenteId = value),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Data: ${_data(data)}'),
+                trailing: const Icon(Icons.calendar_today_outlined),
+                onTap: () async {
+                  final scelta = await showDatePicker(
+                    context: context,
+                    initialDate: data,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2100),
+                  );
+                  if (scelta != null) setDialogState(() => data = scelta);
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annulla'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, data),
+            child: const Text('Conferma'),
+          ),
+        ],
+      ),
+    );
+    if (risultato == null || utenteId == null) return;
+    await _salva(utenteId!, risultato);
+  }
+
+  String _data(DateTime data) =>
+      '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}/${data.year}';
+
+  Future<void> _salva(String utenteId, DateTime data) async {
+    setState(() => _salvando = true);
+    try {
+      await widget.controller.db.rpc(
+        'mentoraggio_visita_salva',
+        parametri: {
+          'p_mentoraggio_id': widget.mentoraggioId,
+          'p_data': data.toIso8601String().substring(0, 10),
+          'p_mentore_id': utenteId,
+        },
+      );
+      await widget.onAggiornato();
+      if (!mounted) return;
+      Navigator.pop(context);
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
+  }
+
+  Future<void> _elimina(String utenteId) async {
+    setState(() => _salvando = true);
+    try {
+      await widget.controller.db.rpc(
+        'mentoraggio_visita_elimina',
+        parametri: {
+          'p_mentoraggio_id': widget.mentoraggioId,
+          'p_mentore_id': utenteId,
+        },
+      );
+      await widget.onAggiornato();
+      if (!mounted) return;
+      Navigator.pop(context);
+    } finally {
+      if (mounted) setState(() => _salvando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Visite del mentoraggio'),
+    content: SizedBox(
+      width: 520,
+      child: _visite.isEmpty
+          ? const Text('Nessuna visita registrata.')
+          : ListView.separated(
+              shrinkWrap: true,
+              itemCount: _visite.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final visita = _visite[index];
+                final id = visita['user_id'].toString();
+                return ListTile(
+                  leading: const Icon(Icons.event_available_outlined),
+                  title: Text(visita['data'].toString()),
+                  subtitle: Text(
+                    '${_nome(id)} · ${_tipo(visita['tipo']?.toString())}',
+                  ),
+                  trailing: Wrap(
+                    children: [
+                      IconButton(
+                        tooltip: 'Modifica',
+                        onPressed: _salvando ? null : () => _modifica(visita),
+                        icon: const Icon(Icons.edit_outlined),
+                      ),
+                      IconButton(
+                        tooltip: 'Cancella',
+                        onPressed: _salvando ? null : () => _elimina(id),
+                        icon: const Icon(Icons.delete_outline),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+    ),
+    actions: [
+      IconButton(
+        tooltip: 'Aggiungi visita',
+        onPressed: _salvando ? null : () => _modifica(),
+        icon: const Icon(Icons.add),
+      ),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Chiudi'),
+      ),
+    ],
+  );
 }

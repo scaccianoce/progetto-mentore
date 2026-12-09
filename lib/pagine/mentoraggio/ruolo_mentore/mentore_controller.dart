@@ -28,9 +28,8 @@ class PercorsoMentore {
 /// Coordina direttamente tabelle, RPC e Storage necessari alla pagina tramite
 /// [DatabaseRepository]. Non utilizza repository specifici di mentoraggio.
 class MentoreController extends ChangeNotifier {
-  MentoreController({
-    DatabaseRepository? database,
-  }) : db = database ?? DatabaseRepository();
+  MentoreController({DatabaseRepository? database})
+    : db = database ?? DatabaseRepository();
 
   static const String bucketSchedeSintesi = 'schede-sintesi';
 
@@ -48,6 +47,34 @@ class MentoreController extends ChangeNotifier {
   Future<SchemaDatabase> caricaSchemaDatabase() =>
       SchemaDatabase.carica(database: db);
 
+  Future<void> salvaVisita({
+    required String mentoraggioId,
+    required DateTime data,
+  }) async {
+    final userId = db.userIdCorrente;
+    if (userId == null) throw StateError('Sessione non valida.');
+    await db.rpc(
+      'mentoraggio_visita_salva',
+      parametri: <String, dynamic>{
+        'p_mentoraggio_id': mentoraggioId,
+        'p_data': data.toIso8601String().substring(0, 10),
+        'p_mentore_id': userId,
+      },
+    );
+  }
+
+  Future<void> eliminaVisita({required String mentoraggioId}) async {
+    final userId = db.userIdCorrente;
+    if (userId == null) throw StateError('Sessione non valida.');
+    await db.rpc(
+      'mentoraggio_visita_elimina',
+      parametri: <String, dynamic>{
+        'p_mentoraggio_id': mentoraggioId,
+        'p_mentore_id': userId,
+      },
+    );
+  }
+
   /// Carica mentoraggi, insegnamenti, docente e team del mentore corrente.
   Future<void> carica() async {
     final userId = db.userIdCorrente;
@@ -63,26 +90,25 @@ class MentoreController extends ChangeNotifier {
 
     try {
       final risultatiBase = await Future.wait<dynamic>([
-        db.tabella('anni_accademici').singolo(
-          colonne: 'codice',
-          filtri: const <FiltroDb>[
-            FiltroDb.uguale('corrente', true),
-          ],
-        ),
-        db.tabella('mentoraggio_mentori').elenco(
-          colonne: 'mentoraggio_id, mentore_id, tipo',
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('mentore_id', userId),
-          ],
-        ),
+        db
+            .tabella('anni_accademici')
+            .singolo(
+              colonne: 'codice',
+              filtri: const <FiltroDb>[FiltroDb.uguale('corrente', true)],
+            ),
+        db
+            .tabella('mentoraggio_mentori')
+            .elenco(
+              colonne: 'mentoraggio_id, mentore_id, tipo',
+              filtri: <FiltroDb>[FiltroDb.uguale('mentore_id', userId)],
+            ),
         db.rpcElenco('mentoraggi_del_mentore'),
       ]);
 
-      annoCorrente =
-          (risultatiBase[0] as Map<String, dynamic>?)?['codice']?.toString();
+      annoCorrente = (risultatiBase[0] as Map<String, dynamic>?)?['codice']
+          ?.toString();
 
-      final mieAssegnazioni =
-          risultatiBase[1] as List<Map<String, dynamic>>;
+      final mieAssegnazioni = risultatiBase[1] as List<Map<String, dynamic>>;
 
       if (mieAssegnazioni.isEmpty) {
         percorsi = const <PercorsoMentore>[];
@@ -90,8 +116,7 @@ class MentoreController extends ChangeNotifier {
         return;
       }
 
-      final mentoraggi =
-          risultatiBase[2] as List<Map<String, dynamic>>;
+      final mentoraggi = risultatiBase[2] as List<Map<String, dynamic>>;
 
       final insegnamentoIds = mentoraggi
           .map((m) => m['insegnamento_id']?.toString())
@@ -102,14 +127,13 @@ class MentoreController extends ChangeNotifier {
 
       final insegnamenti = insegnamentoIds.isEmpty
           ? const <Map<String, dynamic>>[]
-          : await db.tabella('insegnamenti').elenco(
-              filtri: <FiltroDb>[
-                FiltroDb.inLista(
-                  'id',
-                  insegnamentoIds.cast<Object>(),
-                ),
-              ],
-            );
+          : await db
+                .tabella('insegnamenti')
+                .elenco(
+                  filtri: <FiltroDb>[
+                    FiltroDb.inLista('id', insegnamentoIds.cast<Object>()),
+                  ],
+                );
 
       final insegnamentiPerId = <String, Map<String, dynamic>>{
         for (final insegnamento in insegnamenti)
@@ -126,15 +150,14 @@ class MentoreController extends ChangeNotifier {
 
       final docenti = docenteIds.isEmpty
           ? const <Map<String, dynamic>>[]
-          : await db.tabella('anagrafica').elenco(
-              colonne: 'user_id, nome, cognome, email_unipa, cellulare',
-              filtri: <FiltroDb>[
-                FiltroDb.inLista(
-                  'user_id',
-                  docenteIds.cast<Object>(),
-                ),
-              ],
-            );
+          : await db
+                .tabella('anagrafica')
+                .elenco(
+                  colonne: 'user_id, nome, cognome, email_unipa, cellulare',
+                  filtri: <FiltroDb>[
+                    FiltroDb.inLista('user_id', docenteIds.cast<Object>()),
+                  ],
+                );
 
       final docentiPerId = <String, Map<String, dynamic>>{
         for (final docente in docenti)
@@ -150,15 +173,17 @@ class MentoreController extends ChangeNotifier {
 
       final assegnazioni = mentoraggioIds.isEmpty
           ? const <Map<String, dynamic>>[]
-          : await db.tabella('mentoraggio_mentori').elenco(
-              colonne: 'mentoraggio_id, mentore_id, tipo',
-              filtri: <FiltroDb>[
-                FiltroDb.inLista(
-                  'mentoraggio_id',
-                  mentoraggioIds.cast<Object>(),
-                ),
-              ],
-            );
+          : await db
+                .tabella('mentoraggio_mentori')
+                .elenco(
+                  colonne: 'mentoraggio_id, mentore_id, tipo',
+                  filtri: <FiltroDb>[
+                    FiltroDb.inLista(
+                      'mentoraggio_id',
+                      mentoraggioIds.cast<Object>(),
+                    ),
+                  ],
+                );
 
       final teamIds = assegnazioni
           .map((a) => a['mentore_id']?.toString())
@@ -169,15 +194,14 @@ class MentoreController extends ChangeNotifier {
 
       final persone = teamIds.isEmpty
           ? const <Map<String, dynamic>>[]
-          : await db.tabella('anagrafica').elenco(
-              colonne: 'user_id, nome, cognome, email_unipa',
-              filtri: <FiltroDb>[
-                FiltroDb.inLista(
-                  'user_id',
-                  teamIds.cast<Object>(),
-                ),
-              ],
-            );
+          : await db
+                .tabella('anagrafica')
+                .elenco(
+                  colonne: 'user_id, nome, cognome, email_unipa',
+                  filtri: <FiltroDb>[
+                    FiltroDb.inLista('user_id', teamIds.cast<Object>()),
+                  ],
+                );
 
       final personePerId = <String, Map<String, dynamic>>{
         for (final persona in persone)
@@ -188,20 +212,14 @@ class MentoreController extends ChangeNotifier {
       final risultato = <PercorsoMentore>[];
 
       for (final mentoraggio in mentoraggi) {
-        final insegnamentoId =
-            mentoraggio['insegnamento_id']?.toString() ?? '';
+        final insegnamentoId = mentoraggio['insegnamento_id']?.toString() ?? '';
         final insegnamento = insegnamentiPerId[insegnamentoId];
         if (insegnamento == null) continue;
 
-        final mentoraggioId =
-            mentoraggio['id']?.toString() ?? '';
+        final mentoraggioId = mentoraggio['id']?.toString() ?? '';
 
         final assegnati = assegnazioni
-            .where(
-              (a) =>
-                  a['mentoraggio_id']?.toString() ==
-                  mentoraggioId,
-            )
+            .where((a) => a['mentoraggio_id']?.toString() == mentoraggioId)
             .toList(growable: false);
 
         final miaAssegnazione = assegnati.firstWhere(
@@ -209,32 +227,29 @@ class MentoreController extends ChangeNotifier {
           orElse: () => <String, dynamic>{},
         );
 
-        final team = assegnati.map((a) {
-          final mentoreId = a['mentore_id']?.toString() ?? '';
-          final persona =
-              personePerId[mentoreId] ?? <String, dynamic>{};
+        final team =
+            assegnati
+                .map((a) {
+                  final mentoreId = a['mentore_id']?.toString() ?? '';
+                  final persona =
+                      personePerId[mentoreId] ?? <String, dynamic>{};
 
-          return <String, dynamic>{
-            ...persona,
-            'tipo': a['tipo'],
-          };
-        }).toList(growable: true)
-          ..sort(_confrontaTeam);
+                  return <String, dynamic>{...persona, 'tipo': a['tipo']};
+                })
+                .toList(growable: true)
+              ..sort(_confrontaTeam);
 
         risultato.add(
           PercorsoMentore(
             mentoraggio: mentoraggio,
             insegnamento: insegnamento,
-            docente: docentiPerId[
-                  insegnamento['docente_id']?.toString()
-                ] ??
+            docente:
+                docentiPerId[insegnamento['docente_id']?.toString()] ??
                 <String, dynamic>{},
             team: team,
             annoCorrente:
-                mentoraggio['anno_accademico']?.toString() ==
-                annoCorrente,
-            mioRuolo:
-                miaAssegnazione['tipo']?.toString() ?? '',
+                mentoraggio['anno_accademico']?.toString() == annoCorrente,
+            mioRuolo: miaAssegnazione['tipo']?.toString() ?? '',
           ),
         );
       }
@@ -245,8 +260,7 @@ class MentoreController extends ChangeNotifier {
     } catch (e) {
       errore = AppErrorMapper.converti(
         e,
-        messaggioGenerico:
-            'Impossibile caricare i mentoraggi assegnati.',
+        messaggioGenerico: 'Impossibile caricare i mentoraggi assegnati.',
       ).messaggio;
     } finally {
       caricamento = false;
@@ -261,15 +275,11 @@ class MentoreController extends ChangeNotifier {
   }
 
   /// Salva esclusivamente i campi modificabili dal mentore.
-  Future<void> salvaMentoraggio(
-    Map<String, dynamic> valori,
-  ) async {
+  Future<void> salvaMentoraggio(Map<String, dynamic> valori) async {
     final percorso = selezionato;
 
     if (percorso == null || !percorso.annoCorrente) {
-      throw const AppException(
-        'Questo mentoraggio e\' in sola lettura.',
-      );
+      throw const AppException('Questo mentoraggio e\' in sola lettura.');
     }
 
     salvataggio = true;
@@ -296,15 +306,13 @@ class MentoreController extends ChangeNotifier {
 
       final patch = <String, dynamic>{
         for (final entry in valori.entries)
-          if (!esclusi.contains(entry.key))
-            entry.key: entry.value,
+          if (!esclusi.contains(entry.key)) entry.key: entry.value,
       };
 
       await db.rpc(
         'mentoraggio_aggiorna_mentore',
         parametri: <String, dynamic>{
-          'p_mentoraggio_id':
-              percorso.mentoraggio['id'].toString(),
+          'p_mentoraggio_id': percorso.mentoraggio['id'].toString(),
           'p_valori': patch,
         },
       );
@@ -313,8 +321,7 @@ class MentoreController extends ChangeNotifier {
     } catch (e) {
       final eccezione = AppErrorMapper.converti(
         e,
-        messaggioGenerico:
-            'Impossibile salvare il mentoraggio.',
+        messaggioGenerico: 'Impossibile salvare il mentoraggio.',
       );
       errore = eccezione.messaggio;
       throw eccezione;
@@ -336,8 +343,7 @@ class MentoreController extends ChangeNotifier {
     required String contentType,
     String? percorsoPrecedente,
   }) async {
-    final path =
-        '$annoAccademico/$mentoraggioId/scheda_sintesi.$estensione';
+    final path = '$annoAccademico/$mentoraggioId/scheda_sintesi.$estensione';
 
     await db.caricaFileStorage(
       bucket: bucketSchedeSintesi,
@@ -389,8 +395,7 @@ class MentoreController extends ChangeNotifier {
   Future<String> urlSchedaSintesi(String valore) {
     final percorso = valore.trim();
 
-    if (percorso.startsWith('http://') ||
-        percorso.startsWith('https://')) {
+    if (percorso.startsWith('http://') || percorso.startsWith('https://')) {
       return Future<String>.value(percorso);
     }
 
@@ -402,59 +407,40 @@ class MentoreController extends ChangeNotifier {
   }
 
   void _ripristinaSelezione() {
-    final idSelezionato =
-        selezionato?.mentoraggio['id']?.toString();
+    final idSelezionato = selezionato?.mentoraggio['id']?.toString();
 
     if (idSelezionato == null ||
         !percorsi.any(
-          (p) =>
-              p.mentoraggio['id']?.toString() ==
-              idSelezionato,
+          (p) => p.mentoraggio['id']?.toString() == idSelezionato,
         )) {
-      selezionato =
-          percorsi.isEmpty ? null : percorsi.first;
+      selezionato = percorsi.isEmpty ? null : percorsi.first;
       return;
     }
 
     selezionato = percorsi.firstWhere(
-      (p) =>
-          p.mentoraggio['id']?.toString() ==
-          idSelezionato,
+      (p) => p.mentoraggio['id']?.toString() == idSelezionato,
     );
   }
 
-  static int _confrontaTeam(
-    Map<String, dynamic> a,
-    Map<String, dynamic> b,
-  ) {
-    final seniorA =
-        a['tipo']?.toString().toLowerCase() == 'senior';
-    final seniorB =
-        b['tipo']?.toString().toLowerCase() == 'senior';
+  static int _confrontaTeam(Map<String, dynamic> a, Map<String, dynamic> b) {
+    final seniorA = a['tipo']?.toString().toLowerCase() == 'senior';
+    final seniorB = b['tipo']?.toString().toLowerCase() == 'senior';
 
     if (seniorA != seniorB) return seniorA ? 1 : -1;
 
-    return '${a['cognome'] ?? ''} ${a['nome'] ?? ''}'
-        .compareTo(
-          '${b['cognome'] ?? ''} ${b['nome'] ?? ''}',
-        );
+    return '${a['cognome'] ?? ''} ${a['nome'] ?? ''}'.compareTo(
+      '${b['cognome'] ?? ''} ${b['nome'] ?? ''}',
+    );
   }
 
-  static int _confrontaPercorsi(
-    PercorsoMentore a,
-    PercorsoMentore b,
-  ) {
-    final confrontoAnno =
-        (b.mentoraggio['anno_accademico']?.toString() ?? '')
-            .compareTo(
-              a.mentoraggio['anno_accademico']?.toString() ?? '',
-            );
+  static int _confrontaPercorsi(PercorsoMentore a, PercorsoMentore b) {
+    final confrontoAnno = (b.mentoraggio['anno_accademico']?.toString() ?? '')
+        .compareTo(a.mentoraggio['anno_accademico']?.toString() ?? '');
 
     if (confrontoAnno != 0) return confrontoAnno;
 
-    return (a.insegnamento['insegnamento']?.toString() ?? '')
-        .compareTo(
-          b.insegnamento['insegnamento']?.toString() ?? '',
-        );
+    return (a.insegnamento['insegnamento']?.toString() ?? '').compareTo(
+      b.insegnamento['insegnamento']?.toString() ?? '',
+    );
   }
 }

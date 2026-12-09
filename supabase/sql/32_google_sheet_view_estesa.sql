@@ -56,6 +56,7 @@ SELECT
   to_char(m.data_visita_2::timestamptz, 'DD-MM-YYYY') AS data_visita_2,
   to_char(m.data_visita_3::timestamptz, 'DD-MM-YYYY') AS data_visita_3,
   to_char(m.data_visita_4::timestamptz, 'DD-MM-YYYY') AS data_visita_4,
+  m.data_visita AS data_visita,
   to_char(m.data_focus_group::timestamptz, 'DD-MM-YYYY') AS data_focus_group,
   to_char(m.data_incontro_finale::timestamptz, 'DD-MM-YYYY') AS data_incontro_finale,
   to_char(m.data_invio_scheda::timestamptz, 'DD-MM-YYYY') AS data_invio_scheda,
@@ -90,6 +91,7 @@ begin
         or old.data_visita_2 is distinct from new.data_visita_2
         or old.data_visita_3 is distinct from new.data_visita_3
         or old.data_visita_4 is distinct from new.data_visita_4
+        or old.data_visita is distinct from new.data_visita
         or old.data_focus_group is distinct from new.data_focus_group
         or old.data_incontro_finale is distinct from new.data_incontro_finale
         or old.data_invio_scheda is distinct from new.data_invio_scheda

@@ -127,13 +127,16 @@ class _MenteePageState extends State<MenteePage> {
                             ],
                           );
                         }
-                        if (_mostraDettaglioMobile && controller.selezionato != null) {
+                        if (_mostraDettaglioMobile &&
+                            controller.selezionato != null) {
                           return Column(
                             children: <Widget>[
                               Align(
                                 alignment: Alignment.centerLeft,
                                 child: TextButton.icon(
-                                  onPressed: () => setState(() => _mostraDettaglioMobile = false),
+                                  onPressed: () => setState(
+                                    () => _mostraDettaglioMobile = false,
+                                  ),
                                   icon: const Icon(Icons.arrow_back),
                                   label: const Text('Tutti i mentoraggi'),
                                 ),
@@ -199,82 +202,87 @@ class _MenteePageState extends State<MenteePage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: <Widget>[
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final titolo = Text(
-              'Ruolo mentee · ${percorso.mentoraggio['anno_accademico'] ?? ''}',
-              style: Theme.of(context).textTheme.headlineSmall,
-            );
-            if (!percorso.annoCorrente) {
-              return titolo;
-            }
-            final pulsante = FilledButton.icon(
-              onPressed: controller.salvataggio ? null : _modifica,
-              icon: const Icon(Icons.edit_outlined),
-              label: const Text('Modifica dati annuali'),
-            );
-            if (constraints.maxWidth < 700) {
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final titolo = Text(
+                'Ruolo mentee · ${percorso.mentoraggio['anno_accademico'] ?? ''}',
+                style: Theme.of(context).textTheme.headlineSmall,
+              );
+              if (!percorso.annoCorrente) {
+                return titolo;
+              }
+              final pulsante = FilledButton.icon(
+                onPressed: controller.salvataggio ? null : _modifica,
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Modifica dati annuali'),
+              );
+              if (constraints.maxWidth < 700) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    titolo,
+                    const SizedBox(height: 12),
+                    pulsante,
+                  ],
+                );
+              }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   titolo,
                   const SizedBox(height: 12),
-                  pulsante,
+                  Align(alignment: Alignment.centerLeft, child: pulsante),
                 ],
               );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                titolo,
-                const SizedBox(height: 12),
-                Align(alignment: Alignment.centerLeft, child: pulsante),
-              ],
-            );
-          },
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Insegnamento'),
-          subtitle: Text(
-            percorso.insegnamento['insegnamento']?.toString() ?? '',
+            },
           ),
-        ),
-        if (!percorso.annoCorrente)
-          const ListTile(
+          ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: Icon(Icons.lock_outline),
-            title: Text('Mentoraggio storico'),
+            title: const Text('Insegnamento'),
             subtitle: Text(
-              'I dati degli anni accademici precedenti sono in sola lettura.',
+              percorso.insegnamento['insegnamento']?.toString() ?? '',
             ),
           ),
-        const Divider(),
-        Text(
-          'Team di mentoraggio',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        ...percorso.mentori.map(
-          (mentore) => ListTile(
-            leading: const Icon(Icons.person_outline),
-            title: Text(
-              '${mentore['nome'] ?? ''} ${mentore['cognome'] ?? ''}'.trim(),
+          if (!percorso.annoCorrente)
+            const ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.lock_outline),
+              title: Text('Mentoraggio storico'),
+              subtitle: Text(
+                'I dati degli anni accademici precedenti sono in sola lettura.',
+              ),
             ),
-            subtitle: Text(
-              '${mentore['tipo'] ?? ''} · ${mentore['email_unipa'] ?? ''}',
+          const Divider(),
+          Text(
+            'Team di mentoraggio',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          ...percorso.mentori.map(
+            (mentore) => ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: Text(
+                '${mentore['nome'] ?? ''} ${mentore['cognome'] ?? ''}'.trim(),
+              ),
+              subtitle: Text(
+                '${mentore['tipo'] ?? ''} · ${mentore['email_unipa'] ?? ''}',
+              ),
             ),
           ),
-        ),
-        const Divider(),
-        _campiMentoraggio(percorso.mentoraggio),
-        SondaggiMentoraggioCard(
-          key: ValueKey(percorso.mentoraggio['id']),
-          mentoraggio: percorso.mentoraggio,
-          puoCreare: false,
-          solaLettura: !percorso.annoCorrente,
-          onAggiornato: controller.carica,
-        ),
-        ..._linkPdf(percorso.mentoraggio),
+          const Divider(),
+          _visiteMentoraggio(
+            percorso.mentoraggio['data_visita'],
+            percorso.mentori,
+          ),
+          const Divider(),
+          _campiMentoraggio(percorso.mentoraggio),
+          SondaggiMentoraggioCard(
+            key: ValueKey(percorso.mentoraggio['id']),
+            mentoraggio: percorso.mentoraggio,
+            puoCreare: false,
+            solaLettura: !percorso.annoCorrente,
+            onAggiornato: controller.carica,
+          ),
+          ..._linkPdf(percorso.mentoraggio),
         ],
       ),
     );
@@ -331,6 +339,43 @@ class _MenteePageState extends State<MenteePage> {
           ],
         );
       },
+    );
+  }
+
+  Widget _visiteMentoraggio(
+    Object? valore,
+    List<Map<String, dynamic>> mentori,
+  ) {
+    final elementi = valore is List
+        ? valore.whereType<Map>().map(Map<String, dynamic>.from).toList()
+        : <Map<String, dynamic>>[];
+    final nomi = <String, String>{
+      for (final mentore in mentori)
+        if (mentore['user_id'] != null)
+          mentore['user_id'].toString():
+              '${mentore['nome'] ?? ''} ${mentore['cognome'] ?? ''}'.trim(),
+    };
+    final raggruppate = <String, List<String>>{};
+    for (final elemento in elementi) {
+      final data = elemento['data']?.toString().trim() ?? '';
+      if (data.isEmpty) continue;
+      final userId = elemento['user_id']?.toString() ?? '';
+      raggruppate
+          .putIfAbsent(data, () => <String>[])
+          .add(nomi[userId] ?? elemento['tipo']?.toString() ?? 'Visita');
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text('Visite', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 6),
+        if (raggruppate.isEmpty)
+          const Text('Nessuna visita registrata')
+        else
+          ...raggruppate.entries.map(
+            (entry) => Text('${entry.key} — ${entry.value.join(', ')}'),
+          ),
+      ],
     );
   }
 
