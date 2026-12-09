@@ -109,7 +109,13 @@ class _NotificheBackofficePageState extends State<NotificheBackofficePage> {
                     icon: Icon(Icons.notifications_outlined),
                     text: 'Messaggi',
                   ),
-                  Tab(icon: Icon(Icons.rule_outlined), text: 'Regole'),
+                  Tab(
+                    icon: Icon(Icons.rule_outlined),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('Regole', maxLines: 1),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),

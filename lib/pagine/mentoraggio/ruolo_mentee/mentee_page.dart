@@ -361,26 +361,24 @@ class _MenteePageState extends State<MenteePage> {
           mentore['user_id'].toString():
               '${mentore['nome'] ?? ''} ${mentore['cognome'] ?? ''}'.trim(),
     };
-    final raggruppate = <String, List<String>>{};
+    final righe = <String>[];
     for (final elemento in elementi) {
       final data = elemento['data']?.toString().trim() ?? '';
       if (data.isEmpty) continue;
       final userId = elemento['user_id']?.toString() ?? '';
-      raggruppate
-          .putIfAbsent(data, () => <String>[])
-          .add(nomi[userId] ?? elemento['tipo']?.toString() ?? 'Visita');
+      righe.add(
+        '$data — ${nomi[userId] ?? elemento['tipo']?.toString() ?? 'Visita'}',
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Text('Visite', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 6),
-        if (raggruppate.isEmpty)
+        if (righe.isEmpty)
           const Text('Nessuna visita registrata')
         else
-          ...raggruppate.entries.map(
-            (entry) => Text('${entry.key} — ${entry.value.join(', ')}'),
-          ),
+          ...righe.map(Text.new),
       ],
     );
   }

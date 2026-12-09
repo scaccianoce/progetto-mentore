@@ -274,7 +274,7 @@ class _ControlloPartecipantiBackofficePageState
       for (final elemento in valore) {
         if (elemento is! Map || elemento['data'] == null) continue;
         final data = elemento['data'].toString();
-        if (!date.contains(data)) date.add(data);
+        date.add(data);
       }
       if (date.isNotEmpty) return date.join(' · ');
     }

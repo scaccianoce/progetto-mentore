@@ -521,17 +521,13 @@ class _InsegnamentiBackofficePageState
             assegnazione['mentore_id']?.toString(),
           ),
     };
-    final perData = <String, List<String>>{};
+    final righe = <String>[];
     for (final elemento in elementi) {
       final data = elemento['data']?.toString() ?? '—';
       final id = elemento['user_id']?.toString() ?? '';
-      perData
-          .putIfAbsent(data, () => <String>[])
-          .add(nomi[id] ?? elemento['tipo']?.toString() ?? '—');
+      righe.add('$data (${nomi[id] ?? elemento['tipo']?.toString() ?? '—'})');
     }
-    return perData.entries
-        .map((entry) => '${entry.key} (${entry.value.join(', ')})')
-        .join(' · ');
+    return righe.join(' · ');
   }
 
   /// Elimina mentoraggio.

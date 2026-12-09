@@ -454,16 +454,13 @@ class _MentorePageState extends State<MentorePage> {
           persona['user_id'].toString():
               '${persona['nome'] ?? ''} ${persona['cognome'] ?? ''}'.trim(),
     };
-    final raggruppate = <String, List<Map<String, dynamic>>>{};
+    final righe = <Map<String, dynamic>>[];
     for (final elemento in elementi) {
       final data = elemento['data']?.toString().trim() ?? '';
       if (data.isEmpty) continue;
       final userId = elemento['user_id']?.toString() ?? '';
       final nome = nomi[userId] ?? elemento['tipo']?.toString() ?? 'Visita';
-      raggruppate.putIfAbsent(data, () => <Map<String, dynamic>>[]).add({
-        'nome': nome,
-        'id': elemento['id']?.toString(),
-      });
+      righe.add({'data': data, 'nome': nome, 'id': elemento['id']?.toString()});
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -492,17 +489,13 @@ class _MentorePageState extends State<MentorePage> {
               ),
           ],
         ),
-        if (raggruppate.isEmpty)
+        if (righe.isEmpty)
           const Text('Nessuna visita registrata')
         else
-          ...raggruppate.entries.map(
-            (entry) => Row(
+          ...righe.map(
+            (visita) => Row(
               children: [
-                Expanded(
-                  child: Text(
-                    '${entry.key} — ${entry.value.map((e) => e['nome']).join(', ')}',
-                  ),
-                ),
+                Expanded(child: Text('${visita['data']} — ${visita['nome']}')),
                 if (modificabile)
                   PopupMenuButton<String>(
                     tooltip: 'Azioni visita',
@@ -512,12 +505,11 @@ class _MentorePageState extends State<MentorePage> {
                       }
                     },
                     itemBuilder: (_) => [
-                      for (final visita in entry.value)
-                        if (visita['id'] != null)
-                          PopupMenuItem(
-                            value: 'elimina:${visita['id']}',
-                            child: Text('Cancella ${visita['nome']}'),
-                          ),
+                      if (visita['id'] != null)
+                        PopupMenuItem(
+                          value: 'elimina:${visita['id']}',
+                          child: const Text('Cancella visita'),
+                        ),
                     ],
                   ),
               ],
