@@ -1420,17 +1420,30 @@ class _DialogVisiteMentoraggioState extends State<_DialogVisiteMentoraggio> {
       ),
     );
     if (risultato == null || utenteId == null) return;
-    await _salva(utenteId!, risultato);
+    await _salva(utenteId!, risultato, visitaId: esistente?['id']?.toString());
   }
 
   String _data(DateTime data) =>
       '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}/${data.year}';
 
-  Future<void> _salva(String utenteId, DateTime data) async {
+  Future<void> _salva(
+    String utenteId,
+    DateTime data, {
+    String? visitaId,
+  }) async {
     setState(() => _salvando = true);
     try {
+      if (visitaId != null && visitaId.isNotEmpty) {
+        await widget.controller.db.rpc(
+          'mentoraggio_visita_elimina_id',
+          parametri: {
+            'p_mentoraggio_id': widget.mentoraggioId,
+            'p_visita_id': visitaId,
+          },
+        );
+      }
       await widget.controller.db.rpc(
-        'mentoraggio_visita_salva',
+        'mentoraggio_visita_aggiungi',
         parametri: {
           'p_mentoraggio_id': widget.mentoraggioId,
           'p_data': data.toIso8601String().substring(0, 10),
@@ -1445,16 +1458,32 @@ class _DialogVisiteMentoraggioState extends State<_DialogVisiteMentoraggio> {
     }
   }
 
-  Future<void> _elimina(String utenteId) async {
+  Future<void> _elimina(String utenteId, {Map<String, dynamic>? visita}) async {
     setState(() => _salvando = true);
     try {
-      await widget.controller.db.rpc(
-        'mentoraggio_visita_elimina',
-        parametri: {
-          'p_mentoraggio_id': widget.mentoraggioId,
-          'p_mentore_id': utenteId,
-        },
-      );
+      final elemento =
+          visita ??
+          _visite.firstWhere(
+            (e) => e['user_id']?.toString() == utenteId,
+            orElse: () => {},
+          );
+      if (elemento['id'] != null) {
+        await widget.controller.db.rpc(
+          'mentoraggio_visita_elimina_id',
+          parametri: {
+            'p_mentoraggio_id': widget.mentoraggioId,
+            'p_visita_id': elemento['id'].toString(),
+          },
+        );
+      } else {
+        await widget.controller.db.rpc(
+          'mentoraggio_visita_elimina',
+          parametri: {
+            'p_mentoraggio_id': widget.mentoraggioId,
+            'p_mentore_id': utenteId,
+          },
+        );
+      }
       await widget.onAggiornato();
       if (!mounted) return;
       Navigator.pop(context);
@@ -1492,7 +1521,9 @@ class _DialogVisiteMentoraggioState extends State<_DialogVisiteMentoraggio> {
                       ),
                       IconButton(
                         tooltip: 'Cancella',
-                        onPressed: _salvando ? null : () => _elimina(id),
+                        onPressed: _salvando
+                            ? null
+                            : () => _elimina(id, visita: visita),
                         icon: const Icon(Icons.delete_outline),
                       ),
                     ],
