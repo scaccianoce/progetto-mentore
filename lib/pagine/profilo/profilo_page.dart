@@ -107,9 +107,33 @@ class _ProfiloPageState extends State<ProfiloPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Text(
-                  'Il mio profilo',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Il mio profilo',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      tooltip: 'Azioni profilo',
+                      onSelected: (azione) {
+                        if (azione == 'modifica') _apriEditor();
+                        if (azione == 'password') _cambiaPassword();
+                      },
+                      itemBuilder: (_) => [
+                        if (_controller.puoModificare)
+                          const PopupMenuItem(
+                            value: 'modifica',
+                            child: Text('Modifica'),
+                          ),
+                        const PopupMenuItem(
+                          value: 'password',
+                          child: Text('Modifica password'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
                 if (_controller.errore != null) ...<Widget>[
                   const SizedBox(height: 12),

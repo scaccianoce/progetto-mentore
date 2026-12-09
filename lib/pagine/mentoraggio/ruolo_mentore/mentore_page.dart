@@ -246,10 +246,13 @@ class _MentorePageState extends State<MentorePage> {
               if (!percorso.annoCorrente) {
                 return titolo;
               }
-              final pulsante = FilledButton.icon(
-                onPressed: controller.salvataggio ? null : _modifica,
-                icon: const Icon(Icons.edit),
-                label: const Text('Modifica'),
+              final pulsante = PopupMenuButton<String>(
+                tooltip: 'Azioni mentoraggio',
+                enabled: !controller.salvataggio,
+                onSelected: (_) => _modifica(),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'modifica', child: Text('Modifica')),
+                ],
               );
               if (constraints.maxWidth < 700) {
                 return Column(

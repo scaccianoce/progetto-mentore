@@ -10,31 +10,24 @@ import 'insegnamento_controller.dart';
 
 /// Pagina dedicata a insegnamento.
 class InsegnamentoPage extends StatefulWidget {
-  const InsegnamentoPage({
-    super.key,
-    required this.sessione,
-  });
+  const InsegnamentoPage({super.key, required this.sessione});
 
   final SessioneController sessione;
 
   @override
-  State<InsegnamentoPage> createState() =>
-      _InsegnamentoPageState();
+  State<InsegnamentoPage> createState() => _InsegnamentoPageState();
 }
 
 /// Stato interno della pagina; coordina rendering e interazioni della UI.
-class _InsegnamentoPageState
-    extends State<InsegnamentoPage>
+class _InsegnamentoPageState extends State<InsegnamentoPage>
     with TickerProviderStateMixin {
   late final InsegnamentoController _controller;
 
-  late final SceltaInsegnamentoAnnualeController
-      _sceltaController;
+  late final SceltaInsegnamentoAnnualeController _sceltaController;
 
   StatoInsegnamentoAnnuale? _statoAnnuale;
 
-  List<Map<String, dynamic>>
-      _insegnamentiDisponibili = const [];
+  List<Map<String, dynamic>> _insegnamentiDisponibili = const [];
 
   bool _caricamentoScelta = true;
   String? _erroreScelta;
@@ -42,8 +35,7 @@ class _InsegnamentoPageState
   TabController? _tabs;
   bool _mostraDettaglioMobile = false;
 
-  static const _configInsegnamento =
-      ConfigurazionePaginaDinamica(
+  static const _configInsegnamento = ConfigurazionePaginaDinamica(
     tabella: 'insegnamenti',
     ordineCampi: <String>[
       'insegnamento',
@@ -54,21 +46,11 @@ class _InsegnamentoPageState
       'note',
     ],
     campi: <String, PersonalizzazioneCampo>{
-      'docente_id':
-          PersonalizzazioneCampo(
-        nascosto: true,
-      ),
-      'cfu':
-          PersonalizzazioneCampo(
-        etichetta: 'CFU',
-      ),
-      'cds':
-          PersonalizzazioneCampo(
-        etichetta: 'Corso di studi',
-      ),
+      'docente_id': PersonalizzazioneCampo(nascosto: true),
+      'cfu': PersonalizzazioneCampo(etichetta: 'CFU'),
+      'cds': PersonalizzazioneCampo(etichetta: 'Corso di studi'),
     },
   );
-
 
   /// Ordine dei campi nella visualizzazione dell'insegnamento in questa pagina.
   /// I campi non elencati vengono mostrati dopo questi, in ordine alfabetico.
@@ -87,14 +69,15 @@ class _InsegnamentoPageState
     Map<String, dynamic> valori, {
     required bool partecipante,
   }) => FutureBuilder<SchemaDatabase>(
-        future: _controller.caricaSchemaDatabase(),
-        builder: (context, snapshot) {
-          final tabella = ConfigurazioneMaschere.applica(
-            snapshot.data?.tabella(_configInsegnamento.tabella) ??
-                TabellaDatabase.daRiga(_configInsegnamento.tabella, valori),
-            pagina: _configInsegnamento,
-          );
-          final campi = tabella.campi
+    future: _controller.caricaSchemaDatabase(),
+    builder: (context, snapshot) {
+      final tabella = ConfigurazioneMaschere.applica(
+        snapshot.data?.tabella(_configInsegnamento.tabella) ??
+            TabellaDatabase.daRiga(_configInsegnamento.tabella, valori),
+        pagina: _configInsegnamento,
+      );
+      final campi =
+          tabella.campi
               .where(
                 (campo) =>
                     campo.visibilePer(partecipante: partecipante) &&
@@ -109,24 +92,21 @@ class _InsegnamentoPageState
               if (oa != ob) return oa.compareTo(ob);
               return a.etichetta.compareTo(b.etichetta);
             });
-          return Column(
-            children: [
-              for (final campo in campi)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    campo.etichetta,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: _valoreCampoInsegnamento(
-                    campo,
-                    valori[campo.nome],
-                  ),
-                ),
-            ],
-          );
-        },
+      return Column(
+        children: [
+          for (final campo in campi)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                campo.etichetta,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: _valoreCampoInsegnamento(campo, valori[campo.nome]),
+            ),
+        ],
       );
+    },
+  );
 
   /// Visualizza il valore di un campo mantenendo testo formattato e booleani.
   Widget _valoreCampoInsegnamento(CampoDatabase campo, Object? valore) {
@@ -146,16 +126,12 @@ class _InsegnamentoPageState
   void initState() {
     super.initState();
 
-    _controller = InsegnamentoController(
-      sessione: widget.sessione,
-    );
+    _controller = InsegnamentoController(sessione: widget.sessione);
     _sceltaController = SceltaInsegnamentoAnnualeController(
       database: _controller.db,
     );
 
-    _controller.addListener(
-      _sincronizzaTabs,
-    );
+    _controller.addListener(_sincronizzaTabs);
 
     _controller.carica();
 
@@ -165,9 +141,7 @@ class _InsegnamentoPageState
   /// Rilascia listener e controller associati allo stato della pagina.
   @override
   void dispose() {
-    _controller.removeListener(
-      _sincronizzaTabs,
-    );
+    _controller.removeListener(_sincronizzaTabs);
 
     _tabs?.dispose();
     _controller.dispose();
@@ -181,8 +155,7 @@ class _InsegnamentoPageState
 
   /// Sincronizza tabs.
   void _sincronizzaTabs() {
-    final lunghezza =
-        _controller.insegnamenti.length;
+    final lunghezza = _controller.insegnamenti.length;
 
     if (lunghezza == 0) {
       _tabs?.dispose();
@@ -201,16 +174,11 @@ class _InsegnamentoPageState
 
     _tabs?.dispose();
 
-    _tabs = TabController(
-      length: lunghezza,
-      vsync: this,
-    );
+    _tabs = TabController(length: lunghezza, vsync: this);
 
     _tabs!.addListener(() {
       if (!_tabs!.indexIsChanging) {
-        _controller.seleziona(
-          _tabs!.index,
-        );
+        _controller.seleziona(_tabs!.index);
       }
     });
 
@@ -233,21 +201,16 @@ class _InsegnamentoPageState
     }
 
     try {
-      final stato =
-          await _sceltaController
-              .caricaStato();
+      final stato = await _sceltaController.caricaStato();
 
-      final insegnamenti =
-          await _sceltaController
-              .caricaInsegnamenti();
+      final insegnamenti = await _sceltaController.caricaInsegnamenti();
 
       if (!mounted) return;
 
       setState(() {
         _statoAnnuale = stato;
 
-        _insegnamentiDisponibili =
-            insegnamenti;
+        _insegnamentiDisponibili = insegnamenti;
       });
     } catch (e) {
       if (!mounted) return;
@@ -279,24 +242,16 @@ class _InsegnamentoPageState
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
-        if (_controller.caricamento &&
-            _controller.insegnamenti.isEmpty) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
+        if (_controller.caricamento && _controller.insegnamenti.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
         }
 
         if (_controller.errore != null) {
-          return Center(
-            child: SelectableText(
-              _controller.errore!,
-            ),
-          );
+          return Center(child: SelectableText(_controller.errore!));
         }
 
         return Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _intestazione(context),
 
@@ -306,11 +261,7 @@ class _InsegnamentoPageState
 
             const SizedBox(height: 12),
 
-            Expanded(
-              child: _contenutoPrincipale(
-                context,
-              ),
-            ),
+            Expanded(child: _contenutoPrincipale(context)),
           ],
         );
       },
@@ -322,17 +273,13 @@ class _InsegnamentoPageState
   // ============================================================
 
   /// Gestisce l’operazione interna “intestazione” della pagina.
-  Widget _intestazione(
-    BuildContext context,
-  ) {
+  Widget _intestazione(BuildContext context) {
     return Row(
       children: [
         Expanded(
           child: Text(
             'I miei insegnamenti',
-            style: Theme.of(context)
-                .textTheme
-                .headlineSmall,
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
         ),
 
@@ -351,7 +298,6 @@ class _InsegnamentoPageState
             _statoAnnuale?.nonRichiesto != true &&
             _statoAnnuale?.soloMentore != true)
           const SizedBox(width: 8),
-
       ],
     );
   }
@@ -361,9 +307,7 @@ class _InsegnamentoPageState
   // ============================================================
 
   /// Gestisce l’operazione interna “sezione scelta annuale” della pagina.
-  Widget _sezioneSceltaAnnuale(
-    BuildContext context,
-  ) {
+  Widget _sezioneSceltaAnnuale(BuildContext context) {
     if (_caricamentoScelta) {
       return const LinearProgressIndicator();
     }
@@ -372,11 +316,8 @@ class _InsegnamentoPageState
       return Card(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         child: Padding(
-          padding:
-              const EdgeInsets.all(16),
-          child: SelectableText(
-            _erroreScelta!,
-          ),
+          padding: const EdgeInsets.all(16),
+          child: SelectableText(_erroreScelta!),
         ),
       );
     }
@@ -410,9 +351,7 @@ class _InsegnamentoPageState
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.supervisor_account_outlined,
-              ),
+              const Icon(Icons.supervisor_account_outlined),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -435,20 +374,15 @@ class _InsegnamentoPageState
     // NON RICHIESTO
     // ----------------------------------------------------------
 
-    if (stato.nonRichiesto &&
-        !stato.haMentoraggio) {
+    if (stato.nonRichiesto && !stato.haMentoraggio) {
       return Card(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         child: Padding(
-          padding:
-              const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: Row(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.info_outline,
-              ),
+              const Icon(Icons.info_outline),
 
               const SizedBox(width: 12),
 
@@ -472,73 +406,49 @@ class _InsegnamentoPageState
     // ----------------------------------------------------------
 
     if (stato.haMentoraggio) {
-      final insegnamento =
-          _trovaInsegnamentoDisponibile(
-        stato.insegnamentoId,
-      );
+      final insegnamento = _trovaInsegnamentoDisponibile(stato.insegnamentoId);
 
       return Card(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         child: Padding(
-          padding:
-              const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const Icon(
-                Icons.check_circle_outline,
-              ),
+              const Icon(Icons.check_circle_outline),
 
               const SizedBox(width: 12),
 
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Insegnamento '
                       '${stato.annoAccademico}',
-                      style:
-                          Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(
-                                fontWeight:
-                                    FontWeight.bold,
-                              ),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
 
-                    const SizedBox(
-                      height: 4,
-                    ),
+                    const SizedBox(height: 4),
 
                     Text(
                       insegnamento == null
                           ? 'Insegnamento selezionato'
-                          : _titoloInsegnamento(
-                              insegnamento,
-                            ),
+                          : _titoloInsegnamento(insegnamento),
                     ),
                   ],
                 ),
               ),
 
-              if (stato.puoModificare &&
-                  insegnamento != null)
-                OutlinedButton.icon(
-                  onPressed:
-                      _controller.salvataggio
-                          ? null
-                          : () =>
-                              _modificaAnnuale(
-                                insegnamento,
-                              ),
-                  icon: const Icon(
-                    Icons.edit_outlined,
-                  ),
-                  label: const Text(
-                    'Modifica',
-                  ),
+              if (stato.puoModificare && insegnamento != null)
+                PopupMenuButton<String>(
+                  tooltip: 'Azioni insegnamento',
+                  enabled: !_controller.salvataggio,
+                  onSelected: (_) => _modificaAnnuale(insegnamento),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'modifica', child: Text('Modifica')),
+                  ],
                 ),
             ],
           ),
@@ -550,18 +460,14 @@ class _InsegnamentoPageState
     // NON ABILITATO
     // ----------------------------------------------------------
 
-    if (!stato.puoSelezionare &&
-        !stato.puoCreare) {
+    if (!stato.puoSelezionare && !stato.puoCreare) {
       return Card(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         child: Padding(
-          padding:
-              const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const Icon(
-                Icons.lock_outline,
-              ),
+              const Icon(Icons.lock_outline),
 
               const SizedBox(width: 12),
 
@@ -571,11 +477,11 @@ class _InsegnamentoPageState
                           stato.partecipazioneStato != 'confermato' &&
                           stato.partecipazioneStato != 'nuovo'
                       ? 'Per l’anno accademico ${stato.annoAccademico} '
-                          'devi prima confermare la partecipazione dalla pagina '
-                          '“Il mio profilo”.'
+                            'devi prima confermare la partecipazione dalla pagina '
+                            '“Il mio profilo”.'
                       : 'Per l’anno accademico ${stato.annoAccademico} '
-                          'la partecipazione è registrata, ma il backoffice non '
-                          'ha ancora abilitato la scelta/inserimento dell’insegnamento.',
+                            'la partecipazione è registrata, ma il backoffice non '
+                            'ha ancora abilitato la scelta/inserimento dell’insegnamento.',
                 ),
               ),
             ],
@@ -591,22 +497,16 @@ class _InsegnamentoPageState
     return Card(
       color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Padding(
-        padding:
-            const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Insegnamento per '
               '${stato.annoAccademico}',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(
-                    fontWeight:
-                        FontWeight.bold,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
@@ -624,35 +524,20 @@ class _InsegnamentoPageState
               spacing: 12,
               runSpacing: 12,
               children: [
-                if (stato.puoSelezionare &&
-                    !stato.soloMentore)
+                if (stato.puoSelezionare && !stato.soloMentore)
                   FilledButton.icon(
-                    onPressed:
-                        _insegnamentiDisponibili
-                                .isEmpty
-                            ? null
-                            : _scegliPrecedente,
-                    icon: const Icon(
-                      Icons.history,
-                    ),
-                    label: const Text(
-                      'Scegli precedente',
-                    ),
+                    onPressed: _insegnamentiDisponibili.isEmpty
+                        ? null
+                        : _scegliPrecedente,
+                    icon: const Icon(Icons.history),
+                    label: const Text('Scegli precedente'),
                   ),
 
-                if (stato.puoCreare &&
-                    !stato.soloMentore)
+                if (stato.puoCreare && !stato.soloMentore)
                   OutlinedButton.icon(
-                    onPressed:
-                        _controller.salvataggio
-                            ? null
-                            : _nuovoAnnuale,
-                    icon: const Icon(
-                      Icons.add,
-                    ),
-                    label: const Text(
-                      'Nuovo insegnamento',
-                    ),
+                    onPressed: _controller.salvataggio ? null : _nuovoAnnuale,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Nuovo insegnamento'),
                   ),
               ],
             ),
@@ -667,23 +552,20 @@ class _InsegnamentoPageState
   // ============================================================
 
   /// Costruisce il contenuto principale della paginaprincipale.
-  Widget _contenutoPrincipale(
-    BuildContext context,
-  ) {
-    final elementi =
-        _controller.insegnamenti;
+  Widget _contenutoPrincipale(BuildContext context) {
+    final elementi = _controller.insegnamenti;
 
     if (elementi.isEmpty) {
       return Center(
         child: Text(
           _statoAnnuale?.soloMentore == true
               ? 'Per questo anno hai scelto di partecipare '
-                  'soltanto come mentore. Non hai insegnamenti '
-                  'storici da visualizzare.'
+                    'soltanto come mentore. Non hai insegnamenti '
+                    'storici da visualizzare.'
               : _statoAnnuale?.nonRichiesto == true
-                  ? 'Nessun insegnamento richiesto per l’anno '
-                      'corrente.'
-                  : 'Non hai ancora inserito insegnamenti.',
+              ? 'Nessun insegnamento richiesto per l’anno '
+                    'corrente.'
+              : 'Non hai ancora inserito insegnamenti.',
         ),
       );
     }
@@ -703,16 +585,11 @@ class _InsegnamentoPageState
           return ListTile(
             selected: selezionato,
             leading: Icon(
-              corrente
-                  ? Icons.check_circle
-                  : Icons.menu_book_outlined,
-              color: corrente
-                  ? Theme.of(context).colorScheme.primary
-                  : null,
+              corrente ? Icons.check_circle : Icons.menu_book_outlined,
+              color: corrente ? Theme.of(context).colorScheme.primary : null,
             ),
             title: Text(
-              item.insegnamento['insegnamento']?.toString() ??
-                  'Insegnamento',
+              item.insegnamento['insegnamento']?.toString() ?? 'Insegnamento',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.bold),
@@ -754,9 +631,8 @@ class _InsegnamentoPageState
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
-                  onPressed: () => setState(
-                    () => _mostraDettaglioMobile = false,
-                  ),
+                  onPressed: () =>
+                      setState(() => _mostraDettaglioMobile = false),
                   icon: const Icon(Icons.arrow_back),
                   label: const Text('Tutti gli insegnamenti'),
                 ),
@@ -776,55 +652,37 @@ class _InsegnamentoPageState
   // ============================================================
 
   /// Gestisce l’operazione interna “tab insegnamento” della pagina.
-  Widget _tabInsegnamento(
-    InsegnamentoStorico item,
-  ) {
-    final id =
-        item.insegnamento['id']
-            ?.toString();
+  Widget _tabInsegnamento(InsegnamentoStorico item) {
+    final id = item.insegnamento['id']?.toString();
 
     final modificabile =
-        _statoAnnuale
-                ?.puoModificare ==
-            true &&
-        _statoAnnuale
-                ?.insegnamentoId ==
-            id;
+        _statoAnnuale?.puoModificare == true &&
+        _statoAnnuale?.insegnamentoId == id;
 
     return ListView(
-      padding:
-          const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(20),
       children: [
         Row(
           children: [
             Expanded(
               child: Text(
-                item.insegnamento[
-                            'insegnamento']
-                        ?.toString() ??
-                    '',
-                style:
-                    Theme.of(context)
-                        .textTheme
-                        .titleLarge,
+                item.insegnamento['insegnamento']?.toString() ?? '',
+                style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
 
             if (modificabile)
-              OutlinedButton.icon(
-                onPressed:
-                    _controller.salvataggio
-                        ? null
-                        : () =>
-                            _modificaAnnuale(
-                              item.insegnamento,
-                            ),
-                icon: const Icon(
-                  Icons.edit_outlined,
-                ),
-                label: const Text(
-                  'Modifica insegnamento',
-                ),
+              PopupMenuButton<String>(
+                tooltip: 'Azioni insegnamento',
+                enabled: !_controller.salvataggio,
+                onSelected: (azione) {
+                  if (azione == 'modifica') {
+                    _modificaAnnuale(item.insegnamento);
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'modifica', child: Text('Modifica')),
+                ],
               ),
           ],
         ),
@@ -833,15 +691,11 @@ class _InsegnamentoPageState
 
         _campiInsegnamento(item.insegnamento, partecipante: true),
 
-        const Divider(
-          height: 32,
-        ),
+        const Divider(height: 32),
 
         Text(
           'Anni accademici mentorati',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium,
+          style: Theme.of(context).textTheme.titleMedium,
         ),
 
         const SizedBox(height: 8),
@@ -852,11 +706,7 @@ class _InsegnamentoPageState
             'risulta ancora mentorato.',
           ),
 
-        for (final mentoraggio
-            in item.mentoraggi)
-          _schedaAnno(
-            mentoraggio,
-          ),
+        for (final mentoraggio in item.mentoraggi) _schedaAnno(mentoraggio),
       ],
     );
   }
@@ -866,9 +716,7 @@ class _InsegnamentoPageState
   // ============================================================
 
   /// Costruisce la scheda relativa a anno.
-  Widget _schedaAnno(
-    Map<String, dynamic> mentoraggio,
-  ) {
+  Widget _schedaAnno(Map<String, dynamic> mentoraggio) {
     final anno = mentoraggio['anno_accademico']?.toString() ?? '—';
     final sintesi = mentoraggio['scheda_sintesi']?.toString() ?? '';
     final azioni = mentoraggio['azioni_miglioramento']?.toString() ?? '';
@@ -880,7 +728,9 @@ class _InsegnamentoPageState
       margin: const EdgeInsets.only(top: 12),
       child: ExpansionTile(
         leading: const Icon(Icons.timeline_outlined),
-        title: Text('$anno · ${_controller.selezionato?.insegnamento['insegnamento'] ?? ''}'),
+        title: Text(
+          '$anno · ${_controller.selezionato?.insegnamento['insegnamento'] ?? ''}',
+        ),
         subtitle: Text('Stato: ${mentoraggio['stato'] ?? '—'}'),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
@@ -893,7 +743,9 @@ class _InsegnamentoPageState
               if (snapshot.hasError) {
                 return Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('Risultati questionario non disponibili: ${snapshot.error}'),
+                  child: Text(
+                    'Risultati questionario non disponibili: ${snapshot.error}',
+                  ),
                 );
               }
               final dati = snapshot.data;
@@ -942,7 +794,9 @@ class _InsegnamentoPageState
                         OutlinedButton.icon(
                           onPressed: () async {
                             final errore = await _controller
-                                .esportaCsvQuestionarioMentoraggio(mentoraggioId);
+                                .esportaCsvQuestionarioMentoraggio(
+                                  mentoraggioId,
+                                );
                             if (!mounted || errore == null) return;
                             _messaggio(errore);
                           },
@@ -997,7 +851,9 @@ class _InsegnamentoPageState
       final media = double.tryParse(riga['media']?.toString() ?? '');
       valore = media == null ? '—' : media.toStringAsFixed(2);
     } else if (tipo == 'booleano' || tipo == 'scelta_singola') {
-      final frequenze = Map<String, dynamic>.from(riga['frequenze'] as Map? ?? const {});
+      final frequenze = Map<String, dynamic>.from(
+        riga['frequenze'] as Map? ?? const {},
+      );
       valore = frequenze.entries.map((e) => '${e.key}: ${e.value}').join(' · ');
       if (valore.isEmpty) valore = '—';
     } else {
@@ -1070,7 +926,9 @@ class _InsegnamentoPageState
           : 'Media ${media.toStringAsFixed(2)} · ${riga['numero_risposte'] ?? 0} risposte';
     }
     if (tipo == 'booleano' || tipo == 'scelta_singola') {
-      final frequenze = Map<String, dynamic>.from(riga['frequenze'] as Map? ?? const {});
+      final frequenze = Map<String, dynamic>.from(
+        riga['frequenze'] as Map? ?? const {},
+      );
       return frequenze.entries.map((e) => '${e.key}: ${e.value}').join(' · ');
     }
     return '${riga['numero_risposte'] ?? 0} risposte testuali';
@@ -1094,8 +952,7 @@ class _InsegnamentoPageState
   // SCELTA PRECEDENTE
   // ============================================================
 
-  Future<void>
-      _scegliPrecedente() async {
+  Future<void> _scegliPrecedente() async {
     if (_statoAnnuale?.soloMentore == true) {
       _messaggio(
         'Hai scelto di partecipare soltanto come mentore: '
@@ -1106,87 +963,50 @@ class _InsegnamentoPageState
 
     String? selezionato;
 
-    final conferma =
-        await showDialog<bool>(
+    final conferma = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) =>
-          StatefulBuilder(
-        builder: (
-          context,
-          setDialogState,
-        ) {
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
           return AlertDialog(
-            title: const Text(
-              'Scegli insegnamento',
-            ),
+            title: const Text('Scegli insegnamento'),
 
             content: SizedBox(
               width: 520,
-              child:
-                  DropdownButtonFormField<
-                      String>(
+              child: DropdownButtonFormField<String>(
                 isExpanded: true,
 
-                decoration:
-                    const InputDecoration(
-                  labelText:
-                      'Insegnamento',
-                  border:
-                      OutlineInputBorder(),
+                decoration: const InputDecoration(
+                  labelText: 'Insegnamento',
+                  border: OutlineInputBorder(),
                 ),
 
                 items: [
-                  for (final insegnamento
-                      in _insegnamentiDisponibili)
-                    DropdownMenuItem<
-                        String>(
-                      value:
-                          insegnamento[
-                                  'id']
-                              ?.toString(),
-                      child: Text(
-                        _titoloInsegnamento(
-                          insegnamento,
-                        ),
-                      ),
+                  for (final insegnamento in _insegnamentiDisponibili)
+                    DropdownMenuItem<String>(
+                      value: insegnamento['id']?.toString(),
+                      child: Text(_titoloInsegnamento(insegnamento)),
                     ),
                 ],
 
                 onChanged: (value) {
-                  setDialogState(
-                    () {
-                      selezionato =
-                          value;
-                    },
-                  );
+                  setDialogState(() {
+                    selezionato = value;
+                  });
                 },
               ),
             ),
 
             actions: [
               TextButton(
-                onPressed: () =>
-                    Navigator.pop(
-                  dialogContext,
-                  false,
-                ),
-                child: const Text(
-                  'Annulla',
-                ),
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Annulla'),
               ),
 
               FilledButton(
-                onPressed:
-                    selezionato == null
-                        ? null
-                        : () =>
-                            Navigator.pop(
-                              dialogContext,
-                              true,
-                            ),
-                child: const Text(
-                  'Conferma',
-                ),
+                onPressed: selezionato == null
+                    ? null
+                    : () => Navigator.pop(dialogContext, true),
+                child: const Text('Conferma'),
               ),
             ],
           );
@@ -1194,16 +1014,12 @@ class _InsegnamentoPageState
       ),
     );
 
-    if (conferma != true ||
-        selezionato == null) {
+    if (conferma != true || selezionato == null) {
       return;
     }
 
     try {
-      await _sceltaController
-          .seleziona(
-        selezionato!,
-      );
+      await _sceltaController.seleziona(selezionato!);
 
       await _ricaricaTutto();
 
@@ -1216,15 +1032,11 @@ class _InsegnamentoPageState
     } on AppException catch (e) {
       if (!mounted) return;
 
-      _messaggio(
-        e.messaggio,
-      );
+      _messaggio(e.messaggio);
     } catch (e) {
       if (!mounted) return;
 
-      _messaggio(
-        e.toString(),
-      );
+      _messaggio(e.toString());
     }
   }
 
@@ -1232,8 +1044,7 @@ class _InsegnamentoPageState
   // NUOVO INSEGNAMENTO ANNUALE
   // ============================================================
 
-  Future<void>
-      _nuovoAnnuale() async {
+  Future<void> _nuovoAnnuale() async {
     if (_statoAnnuale?.soloMentore == true) {
       _messaggio(
         'Hai scelto di partecipare soltanto come mentore: '
@@ -1242,18 +1053,12 @@ class _InsegnamentoPageState
       return;
     }
 
-    final valori =
-        await mostraMascheraDinamica(
+    final valori = await mostraMascheraDinamica(
       context: context,
-      configurazione:
-          _configInsegnamento,
-      valoriIniziali:
-          <String, dynamic>{
-        'insegnamento': '',
-      },
+      configurazione: _configInsegnamento,
+      valoriIniziali: <String, dynamic>{'insegnamento': ''},
       partecipante: true,
-      titolo:
-          'Nuovo insegnamento',
+      titolo: 'Nuovo insegnamento',
     );
 
     if (valori == null) {
@@ -1261,9 +1066,7 @@ class _InsegnamentoPageState
     }
 
     try {
-      await _sceltaController.crea(
-        valori,
-      );
+      await _sceltaController.crea(valori);
 
       await _ricaricaTutto();
 
@@ -1276,15 +1079,11 @@ class _InsegnamentoPageState
     } on AppException catch (e) {
       if (!mounted) return;
 
-      _messaggio(
-        e.messaggio,
-      );
+      _messaggio(e.messaggio);
     } catch (e) {
       if (!mounted) return;
 
-      _messaggio(
-        e.toString(),
-      );
+      _messaggio(e.toString());
     }
   }
 
@@ -1293,24 +1092,17 @@ class _InsegnamentoPageState
   // ============================================================
 
   /// Gestisce la modifica di annuale.
-  Future<void> _modificaAnnuale(
-    Map<String, dynamic> iniziali,
-  ) async {
-    final id =
-        iniziali['id']
-            ?.toString();
+  Future<void> _modificaAnnuale(Map<String, dynamic> iniziali) async {
+    final id = iniziali['id']?.toString();
 
     if (id == null) {
       return;
     }
 
-    final valori =
-        await mostraMascheraDinamica(
+    final valori = await mostraMascheraDinamica(
       context: context,
-      configurazione:
-          _configInsegnamento,
-      valoriIniziali:
-          iniziali,
+      configurazione: _configInsegnamento,
+      valoriIniziali: iniziali,
       partecipante: true,
       titolo:
           'Dati dell’insegnamento '
@@ -1322,31 +1114,21 @@ class _InsegnamentoPageState
     }
 
     try {
-      await _sceltaController
-          .modifica(
-        id,
-        valori,
-      );
+      await _sceltaController.modifica(id, valori);
 
       await _ricaricaTutto();
 
       if (!mounted) return;
 
-      _messaggio(
-        'Insegnamento aggiornato.',
-      );
+      _messaggio('Insegnamento aggiornato.');
     } on AppException catch (e) {
       if (!mounted) return;
 
-      _messaggio(
-        e.messaggio,
-      );
+      _messaggio(e.messaggio);
     } catch (e) {
       if (!mounted) return;
 
-      _messaggio(
-        e.toString(),
-      );
+      _messaggio(e.toString());
     }
   }
 
@@ -1355,23 +1137,14 @@ class _InsegnamentoPageState
   // ============================================================
 
   /// Apre pdf.
-  Future<void> _apriPdf(
-    String url,
-  ) async {
-    final uri =
-        Uri.tryParse(url);
+  Future<void> _apriPdf(String url) async {
+    final uri = Uri.tryParse(url);
 
     if (uri == null ||
-        !await launchUrl(
-          uri,
-          mode:
-              LaunchMode.externalApplication,
-        )) {
+        !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
 
-      _messaggio(
-        'Impossibile aprire il PDF.',
-      );
+      _messaggio('Impossibile aprire il PDF.');
     }
   }
 
@@ -1379,19 +1152,13 @@ class _InsegnamentoPageState
   // UTILITÀ
   // ============================================================
 
-  Map<String, dynamic>?
-      _trovaInsegnamentoDisponibile(
-    String? id,
-  ) {
+  Map<String, dynamic>? _trovaInsegnamentoDisponibile(String? id) {
     if (id == null) {
       return null;
     }
 
-    for (final insegnamento
-        in _insegnamentiDisponibili) {
-      if (insegnamento['id']
-              ?.toString() ==
-          id) {
+    for (final insegnamento in _insegnamentiDisponibili) {
+      if (insegnamento['id']?.toString() == id) {
         return insegnamento;
       }
     }
@@ -1400,24 +1167,15 @@ class _InsegnamentoPageState
   }
 
   /// Costruisce il titolo relativo a insegnamento.
-  String _titoloInsegnamento(
-    Map<String, dynamic> insegnamento,
-  ) {
+  String _titoloInsegnamento(Map<String, dynamic> insegnamento) {
     final valore = insegnamento['insegnamento']?.toString().trim() ?? '';
     return valore.isEmpty ? 'Insegnamento' : valore;
   }
 
   /// Gestisce l’operazione interna “messaggio” della pagina.
-  void _messaggio(
-    String messaggio,
-  ) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(
-      SnackBar(
-        content: Text(
-          messaggio,
-        ),
-      ),
-    );
+  void _messaggio(String messaggio) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(messaggio)));
   }
 }

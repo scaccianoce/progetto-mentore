@@ -211,10 +211,16 @@ class _MenteePageState extends State<MenteePage> {
               if (!percorso.annoCorrente) {
                 return titolo;
               }
-              final pulsante = FilledButton.icon(
-                onPressed: controller.salvataggio ? null : _modifica,
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Modifica dati annuali'),
+              final pulsante = PopupMenuButton<String>(
+                tooltip: 'Azioni mentoraggio',
+                enabled: !controller.salvataggio,
+                onSelected: (_) => _modifica(),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'modifica',
+                    child: Text('Modifica dati annuali'),
+                  ),
+                ],
               );
               if (constraints.maxWidth < 700) {
                 return Column(

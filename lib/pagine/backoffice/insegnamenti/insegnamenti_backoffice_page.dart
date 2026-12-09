@@ -371,22 +371,22 @@ class _InsegnamentiBackofficePageState
               spacing: 8,
               runSpacing: 8,
               children: [
-                OutlinedButton.icon(
-                  onPressed: () => _modificaInsegnamento(insegnamento),
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Modifica insegnamento'),
+                PopupMenuButton<String>(
+                  tooltip: 'Azioni insegnamento',
+                  onSelected: (azione) {
+                    if (azione == 'modifica')
+                      _modificaInsegnamento(insegnamento);
+                    if (azione == 'elimina') _eliminaInsegnamento(insegnamento);
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'modifica', child: Text('Modifica')),
+                    PopupMenuItem(value: 'elimina', child: Text('Elimina')),
+                  ],
                 ),
                 IconButton(
                   tooltip: 'Nuovo mentoraggio',
                   onPressed: () => _nuovoMentoraggio(insegnamento),
                   icon: const Icon(Icons.add),
-                ),
-                OutlinedButton.icon(
-                  onPressed: controller.caricamento
-                      ? null
-                      : () => _eliminaInsegnamento(insegnamento),
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Elimina insegnamento'),
                 ),
               ],
             ),
@@ -445,10 +445,17 @@ class _InsegnamentiBackofficePageState
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: () => _modificaMentoraggio(m),
-                    icon: const Icon(Icons.edit_note_outlined),
-                    label: const Text('Modifica mentoraggio'),
+                  PopupMenuButton<String>(
+                    tooltip: 'Azioni mentoraggio',
+                    onSelected: (azione) {
+                      if (azione == 'modifica') _modificaMentoraggio(m);
+                      if (azione == 'elimina') _eliminaMentoraggio(m);
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: 'modifica', child: Text('Modifica')),
+                      if (m['stato']?.toString().trim().toLowerCase() != 'completato')
+                        const PopupMenuItem(value: 'elimina', child: Text('Elimina')),
+                    ],
                   ),
                   OutlinedButton.icon(
                     onPressed: () => _gestisciTeam(m),
@@ -460,15 +467,6 @@ class _InsegnamentiBackofficePageState
                     onPressed: () => _gestisciVisite(m),
                     icon: const Icon(Icons.event_available_outlined),
                   ),
-                  if (m['stato']?.toString().trim().toLowerCase() !=
-                      'completato')
-                    OutlinedButton.icon(
-                      onPressed: controller.caricamento
-                          ? null
-                          : () => _eliminaMentoraggio(m),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Elimina mentoraggio'),
-                    ),
                 ],
               ),
             ),

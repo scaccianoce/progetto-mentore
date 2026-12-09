@@ -308,19 +308,17 @@ class _NewsPageState extends State<NewsPage> {
                 ),
               ),
               if (_puoGestire) ...<Widget>[
-                IconButton(
-                  tooltip: 'Modifica',
-                  onPressed: controller.salvataggio
-                      ? null
-                      : () => _apriEditor(esistente: news),
-                  icon: const Icon(Icons.edit_outlined),
-                ),
-                IconButton(
-                  tooltip: 'Elimina',
-                  onPressed: controller.salvataggio
-                      ? null
-                      : () => _confermaEliminazione(news),
-                  icon: const Icon(Icons.delete_outline),
+                PopupMenuButton<String>(
+                  tooltip: 'Azioni',
+                  enabled: !controller.salvataggio,
+                  onSelected: (azione) {
+                    if (azione == 'modifica') _apriEditor(esistente: news);
+                    if (azione == 'elimina') _confermaEliminazione(news);
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'modifica', child: Text('Modifica')),
+                    PopupMenuItem(value: 'elimina', child: Text('Elimina')),
+                  ],
                 ),
               ],
             ],
