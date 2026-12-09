@@ -54,7 +54,7 @@ class MentoreController extends ChangeNotifier {
     final userId = db.userIdCorrente;
     if (userId == null) throw StateError('Sessione non valida.');
     await db.rpc(
-      'mentoraggio_visita_salva',
+      'mentoraggio_visita_aggiungi',
       parametri: <String, dynamic>{
         'p_mentoraggio_id': mentoraggioId,
         'p_data': data.toIso8601String().substring(0, 10),
@@ -63,14 +63,17 @@ class MentoreController extends ChangeNotifier {
     );
   }
 
-  Future<void> eliminaVisita({required String mentoraggioId}) async {
+  Future<void> eliminaVisita({
+    required String mentoraggioId,
+    required String visitaId,
+  }) async {
     final userId = db.userIdCorrente;
     if (userId == null) throw StateError('Sessione non valida.');
     await db.rpc(
-      'mentoraggio_visita_elimina',
+      'mentoraggio_visita_elimina_id',
       parametri: <String, dynamic>{
         'p_mentoraggio_id': mentoraggioId,
-        'p_mentore_id': userId,
+        'p_visita_id': visitaId,
       },
     );
   }

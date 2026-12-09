@@ -454,13 +454,16 @@ class _MentorePageState extends State<MentorePage> {
           persona['user_id'].toString():
               '${persona['nome'] ?? ''} ${persona['cognome'] ?? ''}'.trim(),
     };
-    final raggruppate = <String, List<String>>{};
+    final raggruppate = <String, List<Map<String, dynamic>>>{};
     for (final elemento in elementi) {
       final data = elemento['data']?.toString().trim() ?? '';
       if (data.isEmpty) continue;
       final userId = elemento['user_id']?.toString() ?? '';
       final nome = nomi[userId] ?? elemento['tipo']?.toString() ?? 'Visita';
-      raggruppate.putIfAbsent(data, () => <String>[]).add(nome);
+      raggruppate.putIfAbsent(data, () => <Map<String, dynamic>>[]).add({
+        'nome': nome,
+        'id': elemento['id']?.toString(),
+      });
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -477,15 +480,13 @@ class _MentorePageState extends State<MentorePage> {
               PopupMenuButton<String>(
                 tooltip: 'Gestisci la mia visita',
                 onSelected: (azione) {
-                  if (azione == 'salva') _modificaVisita(mentoraggioId);
-                  if (azione == 'elimina') _eliminaVisita(mentoraggioId);
+                  if (azione == 'aggiungi') _modificaVisita(mentoraggioId);
                 },
                 itemBuilder: (context) => const [
                   PopupMenuItem(
-                    value: 'salva',
-                    child: Text('Inserisci/modifica'),
+                    value: 'aggiungi',
+                    child: Text('Aggiungi visita'),
                   ),
-                  PopupMenuItem(value: 'elimina', child: Text('Cancella')),
                 ],
                 icon: const Icon(Icons.more_vert),
               ),
@@ -495,7 +496,32 @@ class _MentorePageState extends State<MentorePage> {
           const Text('Nessuna visita registrata')
         else
           ...raggruppate.entries.map(
-            (entry) => Text('${entry.key} — ${entry.value.join(', ')}'),
+            (entry) => Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${entry.key} — ${entry.value.map((e) => e['nome']).join(', ')}',
+                  ),
+                ),
+                if (modificabile)
+                  PopupMenuButton<String>(
+                    tooltip: 'Azioni visita',
+                    onSelected: (azione) {
+                      if (azione.startsWith('elimina:')) {
+                        _eliminaVisita(mentoraggioId, azione.substring(8));
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      for (final visita in entry.value)
+                        if (visita['id'] != null)
+                          PopupMenuItem(
+                            value: 'elimina:${visita['id']}',
+                            child: Text('Cancella ${visita['nome']}'),
+                          ),
+                    ],
+                  ),
+              ],
+            ),
           ),
       ],
     );
@@ -520,7 +546,7 @@ class _MentorePageState extends State<MentorePage> {
     }
   }
 
-  Future<void> _eliminaVisita(String mentoraggioId) async {
+  Future<void> _eliminaVisita(String mentoraggioId, String visitaId) async {
     final conferma = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -540,7 +566,10 @@ class _MentorePageState extends State<MentorePage> {
     );
     if (conferma != true) return;
     try {
-      await controller.eliminaVisita(mentoraggioId: mentoraggioId);
+      await controller.eliminaVisita(
+        mentoraggioId: mentoraggioId,
+        visitaId: visitaId,
+      );
       await controller.carica();
     } catch (errore) {
       if (!mounted) return;
