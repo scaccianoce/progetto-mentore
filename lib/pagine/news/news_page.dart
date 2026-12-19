@@ -381,7 +381,7 @@ class _NewsPageState extends State<NewsPage> {
     if (campo.nome == 'testo') {
       return Padding(
         padding: const EdgeInsets.only(bottom: 16),
-        child: TestoHtmlMinimo(testo: valore?.toString() ?? ''),
+        child: TestoHtmlMinimo(testo: valore),
       );
     }
 
