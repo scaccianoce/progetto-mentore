@@ -298,6 +298,11 @@ TipoCampoDinamico tipoCampoDaDatabase(
   }
 
   final tipo = tipoDatabase.toLowerCase();
+  // Un campo jsonb marcato quill/formatted rappresenta un Delta Quill.
+  if ((tipo == 'jsonb' || tipo == 'json') &&
+      (_haDirettiva(commento, 'quill') || _haDirettiva(commento, 'formatted'))) {
+    return TipoCampoDinamico.testoFormattato;
+  }
   if (tipo == 'boolean') return TipoCampoDinamico.booleano;
   // Convenzione globale: PostgreSQL TEXT rappresenta contenuto libero e
   // viene quindi visualizzato/modificato automaticamente come multiriga.
