@@ -697,7 +697,7 @@ class EditorTestoFormattato extends StatelessWidget {
                     style: Theme.of(context).textTheme.labelMedium,
                   ),
                   const SizedBox(height: 6),
-                  TestoHtmlMinimo(testo: value.text),
+                  VisualizzatoreQuill(delta: value.text),
                 ],
               ),
             ),
@@ -738,16 +738,16 @@ class EditorTestoFormattato extends StatelessWidget {
 }
 
 /// Componente `TestoHtmlMinimo`: incapsula responsabilità specifiche del relativo modulo.
-class TestoHtmlMinimo extends StatefulWidget {
-  const TestoHtmlMinimo({super.key, required this.testo});
+class VisualizzatoreQuill extends StatefulWidget {
+  const VisualizzatoreQuill({super.key, required this.delta});
 
-  final Object? testo;
+  final Object? delta;
 
   @override
-  State<TestoHtmlMinimo> createState() => _TestoHtmlMinimoState();
+  State<VisualizzatoreQuill> createState() => _VisualizzatoreQuillState();
 }
 
-class _TestoHtmlMinimoState extends State<TestoHtmlMinimo> {
+class _VisualizzatoreQuillState extends State<VisualizzatoreQuill> {
   QuillController? _controller;
 
   @override
@@ -757,18 +757,18 @@ class _TestoHtmlMinimoState extends State<TestoHtmlMinimo> {
   }
 
   @override
-  void didUpdateWidget(covariant TestoHtmlMinimo oldWidget) {
+  void didUpdateWidget(covariant VisualizzatoreQuill oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.testo != widget.testo) _caricaDelta();
+    if (oldWidget.delta != widget.delta) _caricaDelta();
   }
 
   void _caricaDelta() {
     _controller?.dispose();
     _controller = null;
     try {
-      final decoded = widget.testo is Map
-          ? widget.testo
-          : jsonDecode(widget.testo?.toString() ?? '');
+      final decoded = widget.delta is Map
+          ? widget.delta
+          : jsonDecode(widget.delta?.toString() ?? '');
       if (decoded is Map<String, dynamic> && decoded['ops'] is List) {
         _controller = QuillController(
           document: Document.fromJson(decoded['ops'] as List<dynamic>),
@@ -800,7 +800,7 @@ class _TestoHtmlMinimoState extends State<TestoHtmlMinimo> {
       );
     }
 
-    final testo = widget.testo?.toString() ?? '';
+    final testo = widget.delta?.toString() ?? '';
     if (testo.trim().isEmpty) {
       return const Text('Nessun testo.');
     }

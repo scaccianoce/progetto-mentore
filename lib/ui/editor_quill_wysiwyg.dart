@@ -75,24 +75,22 @@ class _EditorQuillWysiwygState extends State<EditorQuillWysiwyg> {
             ),
           ),
         if (widget.mostraToolbar && !widget.solaLettura)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: QuillSimpleToolbar(
-              controller: _controller,
-              config: const QuillSimpleToolbarConfig(
-                showFontFamily: false,
-                showColorButton: false,
-                showBackgroundColorButton: false,
-                showAlignmentButtons: false,
-                showHeaderStyle: false,
-                showListNumbers: true,
-                showListBullets: true,
-                showQuote: false,
-                showCodeBlock: false,
-                showLink: false,
-                showUndo: true,
-                showRedo: true,
-              ),
+          QuillSimpleToolbar(
+            controller: _controller,
+            config: const QuillSimpleToolbarConfig(
+              multiRowsDisplay: true,
+              showFontFamily: false,
+              showColorButton: false,
+              showBackgroundColorButton: false,
+              showAlignmentButtons: false,
+              showHeaderStyle: false,
+              showListNumbers: true,
+              showListBullets: true,
+              showQuote: false,
+              showCodeBlock: false,
+              showLink: false,
+              showUndo: true,
+              showRedo: true,
             ),
           ),
         DecoratedBox(

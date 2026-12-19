@@ -228,7 +228,7 @@ class _ProfiloPageState extends State<ProfiloPage> {
       _ => valore.toString(),
     };
     if (campo.tipo == TipoCampoDinamico.testoFormattato) {
-      return TestoHtmlMinimo(testo: testo);
+      return VisualizzatoreQuill(delta: valore);
     }
     return SelectableText(testo.trim().isEmpty ? '—' : testo);
   }

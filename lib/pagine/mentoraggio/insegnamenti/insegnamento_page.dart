@@ -116,7 +116,7 @@ class _InsegnamentoPageState extends State<InsegnamentoPage>
       _ => valore.toString(),
     };
     if (campo.tipo == TipoCampoDinamico.testoFormattato) {
-      return TestoHtmlMinimo(testo: testo);
+      return VisualizzatoreQuill(delta: valore);
     }
     return SelectableText(testo.trim().isEmpty ? '—' : testo);
   }
@@ -819,7 +819,7 @@ class _InsegnamentoPageState extends State<InsegnamentoPage>
           if (sintesi.isEmpty)
             const Text('Scheda di sintesi non ancora disponibile.')
           else
-            TestoHtmlMinimo(testo: sintesi),
+            VisualizzatoreQuill(delta: mentoraggio['scheda_sintesi']),
           const Divider(height: 28),
           Text(
             'Azioni di miglioramento',

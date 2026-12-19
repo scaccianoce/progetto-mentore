@@ -475,7 +475,7 @@ class _HouseOfMentorePageState extends State<HouseOfMentorePage> {
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               subtitle: campo.tipo == TipoCampoDinamico.testoFormattato
-                  ? TestoHtmlMinimo(testo: valori[campo.nome]?.toString() ?? '')
+                  ? VisualizzatoreQuill(delta: valori[campo.nome])
                   : SelectableText(
                       (valori[campo.nome]?.toString().trim().isEmpty ?? true)
                           ? '—'
