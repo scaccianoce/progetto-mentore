@@ -9,7 +9,6 @@ class EditorQuillWysiwyg extends StatefulWidget {
     super.key,
     this.valoreIniziale,
     this.etichetta,
-    this.onSalva,
     this.onChanged,
     this.solaLettura = false,
     this.mostraToolbar = true,
@@ -18,7 +17,6 @@ class EditorQuillWysiwyg extends StatefulWidget {
 
   final Object? valoreIniziale;
   final String? etichetta;
-  final Future<void> Function(String deltaJson)? onSalva;
   final ValueChanged<String>? onChanged;
   final bool solaLettura;
   final bool mostraToolbar;
@@ -30,7 +28,6 @@ class EditorQuillWysiwyg extends StatefulWidget {
 
 class _EditorQuillWysiwygState extends State<EditorQuillWysiwyg> {
   late final QuillController _controller;
-  bool _salvataggio = false;
 
   @override
   void initState() {
@@ -102,28 +99,8 @@ class _EditorQuillWysiwygState extends State<EditorQuillWysiwyg> {
           ),
           child: editor,
         ),
-        if (widget.onSalva != null && !widget.solaLettura)
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.icon(
-              onPressed: _salvataggio ? null : _salva,
-              icon: const Icon(Icons.save),
-              label: const Text('Salva'),
-            ),
-          ),
       ],
     );
-  }
-
-  Future<void> _salva() async {
-    final callback = widget.onSalva;
-    if (callback == null) return;
-    setState(() => _salvataggio = true);
-    try {
-      await callback(jsonEncode(_controller.document.toDelta().toJson()));
-    } finally {
-      if (mounted) setState(() => _salvataggio = false);
-    }
   }
 
   Document _documentDaValore(Object? valore) {

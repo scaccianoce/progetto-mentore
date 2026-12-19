@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'dart:convert';
 
 import '../../app/app_core.dart';
 import '../../dati/repository.dart';
@@ -204,7 +205,8 @@ Map<String, dynamic> normalizzaNews(
     throw const AppException('Il titolo e obbligatorio.');
   }
 
-  final testo = valori['testo']?.toString().trim() ?? '';
+  final testo = valori['testo'];
+  final delta = _normalizzaDeltaNews(testo);
   final data = DateTime.tryParse(
     valori['data_pubblicazione']?.toString() ?? '',
   );
@@ -212,9 +214,29 @@ Map<String, dynamic> normalizzaNews(
   return <String, dynamic>{
     ...valori,
     'titolo': titolo,
-    'testo': testo.isEmpty ? null : testo,
+    'testo': delta,
     if (data != null)
       'data_pubblicazione': data.toIso8601String().split('T').first,
     'attiva': valori['attiva'] ?? esistente?['attiva'] ?? true,
+  };
+}
+
+Map<String, dynamic>? _normalizzaDeltaNews(Object? valore) {
+  if (valore == null) return null;
+  if (valore is Map && valore['ops'] is List) {
+    return Map<String, dynamic>.from(valore);
+  }
+  final testo = valore.toString().trim();
+  if (testo.isEmpty) return null;
+  try {
+    final decoded = jsonDecode(testo);
+    if (decoded is Map && decoded['ops'] is List) {
+      return Map<String, dynamic>.from(decoded);
+    }
+  } catch (_) {}
+  return <String, dynamic>{
+    'ops': <Map<String, String>>[
+      <String, String>{'insert': '$testo\n'},
+    ],
   };
 }
