@@ -218,9 +218,7 @@ class _MascheraDinamicaState extends State<MascheraDinamica> {
             valoreIniziale: _valoreQuill(campo),
             etichetta: _etichettaCampo(campo),
             mostraToolbar: true,
-            onSalva: (delta) async {
-              _controller[campo.nome]!.text = delta;
-            },
+            onChanged: (delta) => _controller[campo.nome]!.text = delta,
           )
         : TextFormField(
             controller: _controller[campo.nome],

@@ -101,7 +101,7 @@ class _InlineCampoModificaState extends State<InlineCampoModifica> {
       TipoCampoDinamico.testoFormattato => EditorQuillWysiwyg(
           valoreIniziale: _valoreLocale,
           etichetta: widget.campo.etichetta,
-          onSalva: (delta) async => _controller.text = delta,
+          onChanged: (delta) => _controller.text = delta,
         ),
       TipoCampoDinamico.booleano => SwitchListTile(
           contentPadding: EdgeInsets.zero,

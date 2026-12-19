@@ -10,6 +10,7 @@ class EditorQuillWysiwyg extends StatefulWidget {
     this.valoreIniziale,
     this.etichetta,
     this.onSalva,
+    this.onChanged,
     this.solaLettura = false,
     this.mostraToolbar = true,
     this.minHeight = 180,
@@ -18,6 +19,7 @@ class EditorQuillWysiwyg extends StatefulWidget {
   final Object? valoreIniziale;
   final String? etichetta;
   final Future<void> Function(String deltaJson)? onSalva;
+  final ValueChanged<String>? onChanged;
   final bool solaLettura;
   final bool mostraToolbar;
   final double minHeight;
@@ -38,12 +40,17 @@ class _EditorQuillWysiwygState extends State<EditorQuillWysiwyg> {
       selection: const TextSelection.collapsed(offset: 0),
     );
     _controller.readOnly = widget.solaLettura;
+    _controller.addListener(_notificaModifica);
   }
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  void _notificaModifica() {
+    widget.onChanged?.call(jsonEncode(_controller.document.toDelta().toJson()));
   }
 
   @override
