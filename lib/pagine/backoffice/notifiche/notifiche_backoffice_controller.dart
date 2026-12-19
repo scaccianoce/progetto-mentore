@@ -13,7 +13,7 @@ import '../../../dati/repository.dart';
 /// generico dell'applicazione.
 class NotificheBackofficeController {
   NotificheBackofficeController({NotificheRepository? repository})
-      : repository = repository ?? NotificheRepository();
+    : repository = repository ?? NotificheRepository();
 
   final NotificheRepository repository;
 
@@ -22,9 +22,9 @@ class NotificheBackofficeController {
   /// Il ricaricamento evita di mantenere in cache una versione precedente
   /// dello schema che non contenga ancora `vista_mentoraggi`.
   Future<SchemaDatabase> caricaSchemaDatabase() => SchemaDatabase.carica(
-        database: DatabaseRepository(),
-        forzaAggiornamento: true,
-      );
+    database: DatabaseRepository(),
+    forzaAggiornamento: true,
+  );
 
   /// Carica i messaggi mostrati nella scheda "Messaggi".
   Future<List<Map<String, dynamic>>> caricaMessaggi() => repository.messaggi();
@@ -58,11 +58,18 @@ class NotificheBackofficeController {
   }) async {
     final String id;
     if (messaggioId == null) {
-      id = await repository.creaMessaggio(<String, dynamic>{
-        'regola_id': null,
-        ...payload,
-        'creata_da': repository.userIdCorrente,
-      });
+      id = await repository.creaMessaggioRpc(
+        annoAccademico: payload['anno_accademico']?.toString() ?? '',
+        titolo: payload['titolo'].toString(),
+        messaggio: payload['messaggio'].toString(),
+        destinatari: payload['destinatari'].toString(),
+        configurazione: Map<String, dynamic>.from(
+          (payload['destinatari_configurazione'] as Map?) ?? const {},
+        ),
+        programmataPer: payload['programmata_per']?.toString(),
+        inviaPush: payload['invia_push'] == true,
+        inviaEmail: payload['invia_email'] == true,
+      );
     } else {
       id = messaggioId;
       await repository.aggiornaMessaggio(id, payload);
@@ -80,10 +87,9 @@ class NotificheBackofficeController {
       // Qualunque errore successivo alla creazione non deve lasciare il record
       // apparentemente sospeso nello stato `da_inviare`.
       try {
-        await repository.aggiornaMessaggio(
-          id,
-          <String, dynamic>{'stato': 'errore'},
-        );
+        await repository.aggiornaMessaggio(id, <String, dynamic>{
+          'stato': 'errore',
+        });
       } catch (_) {}
       rethrow;
     }

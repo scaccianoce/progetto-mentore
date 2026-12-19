@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../app/app_core.dart';
 import '../../../app/app_session_controller.dart';
 import '../../../supporto/utilita.dart';
+import '../../../ui/quill_delta_util.dart';
 import 'anni_accademici_backoffice_controller.dart';
 
 /// Sintesi annuale calcolata direttamente dalle tabelle reali del DB.
@@ -916,7 +917,7 @@ String _nomeCompleto(Map<String, dynamic> persona) {
   return '$cognome $nome'.trim();
 }
 
-String _testo(Object? valore) => valore?.toString().trim() ?? '';
+String _testo(Object? valore) => testoDaDelta(valore).trim();
 
 class _RigaCsvUtenteAnno {
   const _RigaCsvUtenteAnno({

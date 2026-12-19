@@ -176,14 +176,45 @@ class NotificheRepository {
 
   /// Crea un messaggio e restituisce il relativo ID.
   Future<String> creaMessaggio(Map<String, dynamic> valori) async {
-    final riga = await _database
-        .tabella('notifiche_messaggi')
-        .inserisci(valori, colonne: 'id');
+    return creaMessaggioRpc(
+      annoAccademico: valori['anno_accademico']?.toString() ?? '',
+      titolo: valori['titolo']?.toString() ?? '',
+      messaggio: valori['messaggio']?.toString() ?? '',
+      destinatari: valori['destinatari']?.toString() ?? 'manuale',
+      configurazione: Map<String, dynamic>.from(
+        (valori['destinatari_configurazione'] as Map?) ?? const {},
+      ),
+      programmataPer: valori['programmata_per']?.toString(),
+      inviaPush: valori['invia_push'] != false,
+      inviaEmail: valori['invia_email'] == true,
+    );
+  }
 
-    final id = riga['id']?.toString() ?? '';
-    if (id.isEmpty) {
-      throw StateError('Il database non ha restituito l’ID della notifica.');
-    }
+  Future<String> creaMessaggioRpc({
+    required String annoAccademico,
+    required String titolo,
+    required String messaggio,
+    required String destinatari,
+    required Map<String, dynamic> configurazione,
+    String? programmataPer,
+    required bool inviaPush,
+    required bool inviaEmail,
+  }) async {
+    final raw = await _database.rpc(
+      'app_notifica_manuale_crea',
+      parametri: {
+        'p_anno_accademico': annoAccademico,
+        'p_titolo': titolo,
+        'p_messaggio': messaggio,
+        'p_destinatari': destinatari,
+        'p_configurazione': configurazione,
+        'p_programmata_per': programmataPer,
+        'p_invia_push': inviaPush,
+        'p_invia_email': inviaEmail,
+      },
+    );
+    final id = raw?.toString() ?? '';
+    if (id.isEmpty) throw StateError('RPC notifiche non ha restituito l’ID.');
     return id;
   }
 
@@ -191,24 +222,21 @@ class NotificheRepository {
     String messaggioId,
     Map<String, dynamic> valori,
   ) async {
-    await _database
-        .tabella('notifiche_messaggi')
-        .aggiorna(
-          valori,
-          filtri: <FiltroDb>[FiltroDb.uguale('id', messaggioId)],
-          colonne: 'id',
-        );
+    await _database.rpc(
+      'app_notifica_messaggio_aggiorna',
+      parametri: {'p_id': messaggioId, 'p_valori': valori},
+    );
   }
 
-  Future<void> eliminaMessaggio(String messaggioId) => _database
-      .tabella('notifiche_messaggi')
-      .elimina(filtri: <FiltroDb>[FiltroDb.uguale('id', messaggioId)]);
+  Future<void> eliminaMessaggio(String messaggioId) => _database.rpc(
+    'app_notifica_messaggio_elimina',
+    parametri: {'p_id': messaggioId},
+  );
 
-  Future<void> eliminaDestinatari(String messaggioId) => _database
-      .tabella('notifiche_destinatari')
-      .elimina(
-        filtri: <FiltroDb>[FiltroDb.uguale('messaggio_id', messaggioId)],
-      );
+  Future<void> eliminaDestinatari(String messaggioId) => _database.rpc(
+    'app_notifica_destinatari_elimina',
+    parametri: {'p_messaggio_id': messaggioId},
+  );
 
   /// Genera i destinatari e restituisce il numero calcolato dalla RPC.
   Future<int> generaDestinatari(String messaggioId) async {
@@ -308,34 +336,22 @@ class NotificheRepository {
       .elenco(ordinamenti: const <OrdineDb>[OrdineDb('codice')]);
 
   Future<void> impostaRegolaAttiva(String id, bool attiva) async {
-    await _database
-        .tabella('notifiche_regole')
-        .aggiorna(
-          <String, dynamic>{'attiva': attiva},
-          filtri: <FiltroDb>[FiltroDb.uguale('id', id)],
-          colonne: 'id',
-        );
+    await _database.rpc(
+      'app_notifica_regola_attiva',
+      parametri: {'p_id': id, 'p_attiva': attiva},
+    );
   }
 
-  Future<void> eliminaRegola(Object id) => _database
-      .tabella('notifiche_regole')
-      .elimina(filtri: <FiltroDb>[FiltroDb.uguale('id', id)]);
+  Future<void> eliminaRegola(Object id) =>
+      _database.rpc('app_notifica_regola_elimina', parametri: {'p_id': id});
 
   Future<void> salvaRegola({
     Object? id,
     required Map<String, dynamic> valori,
   }) async {
-    final tabella = _database.tabella('notifiche_regole');
-
-    if (id == null) {
-      await tabella.inserisci(valori, colonne: 'id');
-      return;
-    }
-
-    await tabella.aggiorna(
-      valori,
-      filtri: <FiltroDb>[FiltroDb.uguale('id', id)],
-      colonne: 'id',
+    await _database.rpc(
+      'app_notifica_regola_salva',
+      parametri: {'p_id': id, 'p_valori': valori},
     );
   }
 }

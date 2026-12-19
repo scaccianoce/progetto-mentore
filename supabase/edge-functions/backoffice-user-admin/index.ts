@@ -18,6 +18,7 @@ type Action =
   | 'create_user'
   | 'reset_password'
   | 'update_email'
+  | 'set_role'
   | 'confirm_email'
   | 'set_user_status'
   | 'delete_user'
@@ -189,6 +190,15 @@ async function updateEmail(callerRole: 'owner' | 'organizer',body: RequestBody,)
     throw new Error('Email Authentication aggiornata, ' + 'ma anagrafica non sincronizzata: ' + anagraficaError.message,)
   }
   return jsonResponse({ok: true, user: data.user,})
+}
+
+async function setRole(callerRole: 'owner' | 'organizer', body: RequestBody): Promise<Response> {
+  if (callerRole !== 'owner') return jsonResponse({error: 'Solo owner può modificare i ruoli.'}, 403)
+  const userId = requireUserId(body)
+  const role = requireRole(body)
+  const { error } = await admin.from('user_roles').update({role}).eq('user_id', userId)
+  if (error) throw new Error(`Aggiornamento ruolo: ${error.message}`)
+  return jsonResponse({ok: true, user_id: userId, role})
 }
 
 /**
@@ -548,6 +558,9 @@ async function handleAction(
         caller.role,
         body,
       )
+
+    case 'set_role':
+      return setRole(caller.role, body)
 
     case 'confirm_email':
       if (caller.role !== 'owner') {

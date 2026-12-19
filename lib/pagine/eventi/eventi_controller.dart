@@ -12,10 +12,8 @@ import '../../ui/dinamico_schema.dart';
 /// associati agli eventi e gestione della locandina. Tutto l'accesso remoto
 /// passa attraverso [DatabaseRepository]; la pagina contiene solo la UI.
 class EventiController extends ChangeNotifier {
-  EventiController(
-    this.sessione, {
-    DatabaseRepository? database,
-  }) : db = database ?? DatabaseRepository();
+  EventiController(this.sessione, {DatabaseRepository? database})
+    : db = database ?? DatabaseRepository();
 
   static const String bucketLocandine = 'locandine';
   static const int dimensioneMassimaLocandina = 300 * 1024;
@@ -64,16 +62,12 @@ class EventiController extends ChangeNotifier {
 
   bool iscritto(String eventoId) => iscrizioni.containsKey(eventoId);
 
-  bool presente(String eventoId) =>
-      iscrizioni[eventoId]?['presente'] == true;
+  bool presente(String eventoId) => iscrizioni[eventoId]?['presente'] == true;
 
   bool haQuestionario(String eventoId) =>
       questionarioPerEvento.containsKey(eventoId);
 
-  bool questionarioCompilato(
-    String eventoId, {
-    String? partecipanteId,
-  }) {
+  bool questionarioCompilato(String eventoId, {String? partecipanteId}) {
     final questionarioId = questionarioPerEvento[eventoId];
     if (questionarioId == null) return false;
 
@@ -83,10 +77,7 @@ class EventiController extends ChangeNotifier {
     return compilazioni.containsKey('$questionarioId|$userId');
   }
 
-  DateTime? dataCompilazione(
-    String eventoId,
-    String partecipanteId,
-  ) {
+  DateTime? dataCompilazione(String eventoId, String partecipanteId) {
     final questionarioId = questionarioPerEvento[eventoId];
     if (questionarioId == null) return null;
     return compilazioni['$questionarioId|$partecipanteId'];
@@ -131,52 +122,59 @@ class EventiController extends ChangeNotifier {
       }
 
       final risultati = await Future.wait<List<Map<String, dynamic>>>([
-        db.tabella('eventi').elenco(
-          colonne:
-              'id, titolo, anno_accademico, luogo, data_evento, tipologia, '
-              'descrizione, modalita, relatori, moderatori, '
-              'note_organizzative, locandina_url, '
-              'data_apertura_iscrizioni, data_chiusura_iscrizioni, '
-              'attiva, created_at',
-          filtri: <FiltroDb>[
-            if (!puoGestire) const FiltroDb.uguale('attiva', true),
-          ],
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('data_evento', crescente: false),
-          ],
-        ),
-        db.tabella('partecipazioni_eventi').elenco(
-          colonne:
-              'evento_id, partecipante_id, data_iscrizione, presente',
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('partecipante_id', userId),
-          ],
-        ),
-        db.tabella('anni_accademici').elenco(
-          colonne: 'codice',
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('codice', crescente: false),
-          ],
-        ),
-        db.tabella('questionari').elenco(
-          colonne: 'id, evento_id, template_id, titolo, aperto',
-          filtri: const <FiltroDb>[
-            FiltroDb.uguale('provider', 'interno'),
-            FiltroDb.uguale('aperto', true),
-          ],
-        ),
-        db.tabella('questionari_compilazioni').elenco(
-          colonne: 'questionario_id, user_id, inviato_at',
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('user_id', userId),
-          ],
-        ),
-        db.tabella('questionari_template').elenco(
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('destinatario'),
-            OrdineDb('titolo'),
-          ],
-        ),
+        db
+            .tabella('eventi')
+            .elenco(
+              colonne:
+                  'id, titolo, anno_accademico, luogo, data_evento, tipologia, '
+                  'descrizione, modalita, relatori, moderatori, '
+                  'note_organizzative, locandina_url, '
+                  'data_apertura_iscrizioni, data_chiusura_iscrizioni, '
+                  'attiva, created_at',
+              filtri: <FiltroDb>[
+                if (!puoGestire) const FiltroDb.uguale('attiva', true),
+              ],
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('data_evento', crescente: false),
+              ],
+            ),
+        db
+            .tabella('partecipazioni_eventi')
+            .elenco(
+              colonne: 'evento_id, partecipante_id, data_iscrizione, presente',
+              filtri: <FiltroDb>[FiltroDb.uguale('partecipante_id', userId)],
+            ),
+        db
+            .tabella('anni_accademici')
+            .elenco(
+              colonne: 'codice',
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('codice', crescente: false),
+              ],
+            ),
+        db
+            .tabella('questionari')
+            .elenco(
+              colonne: 'id, evento_id, template_id, titolo, aperto',
+              filtri: const <FiltroDb>[
+                FiltroDb.uguale('provider', 'interno'),
+                FiltroDb.uguale('aperto', true),
+              ],
+            ),
+        db
+            .tabella('questionari_compilazioni')
+            .elenco(
+              colonne: 'questionario_id, user_id, inviato_at',
+              filtri: <FiltroDb>[FiltroDb.uguale('user_id', userId)],
+            ),
+        db
+            .tabella('questionari_template')
+            .elenco(
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('destinatario'),
+                OrdineDb('titolo'),
+              ],
+            ),
       ]);
 
       eventi
@@ -221,19 +219,17 @@ class EventiController extends ChangeNotifier {
 
       if (puoGestire) {
         final gestione = await Future.wait<List<Map<String, dynamic>>>([
-          db.tabella('partecipazioni_eventi').elenco(
-            colonne:
-                'evento_id, partecipante_id, data_iscrizione, presente',
-            ordinamenti: const <OrdineDb>[
-              OrdineDb('data_iscrizione'),
-            ],
-          ),
-          db.tabella('anagrafica').elenco(
-            colonne: 'user_id, nome, cognome',
-          ),
-          db.tabella('questionari_compilazioni').elenco(
-            colonne: 'questionario_id, user_id, inviato_at',
-          ),
+          db
+              .tabella('partecipazioni_eventi')
+              .elenco(
+                colonne:
+                    'evento_id, partecipante_id, data_iscrizione, presente',
+                ordinamenti: const <OrdineDb>[OrdineDb('data_iscrizione')],
+              ),
+          db.tabella('anagrafica').elenco(colonne: 'user_id, nome, cognome'),
+          db
+              .tabella('questionari_compilazioni')
+              .elenco(colonne: 'questionario_id, user_id, inviato_at'),
         ]);
 
         for (final riga in gestione[0]) {
@@ -241,10 +237,7 @@ class EventiController extends ChangeNotifier {
           if (eventoId.isEmpty) continue;
 
           iscrittiPerEvento
-              .putIfAbsent(
-                eventoId,
-                () => <Map<String, dynamic>>[],
-              )
+              .putIfAbsent(eventoId, () => <Map<String, dynamic>>[])
               .add(riga);
         }
 
@@ -281,9 +274,7 @@ class EventiController extends ChangeNotifier {
 
       if (questionarioId.isEmpty || userId.isEmpty) continue;
 
-      final data = DateTime.tryParse(
-        riga['inviato_at']?.toString() ?? '',
-      );
+      final data = DateTime.tryParse(riga['inviato_at']?.toString() ?? '');
 
       compilazioni['$questionarioId|$userId'] = data ?? DateTime.now();
     }
@@ -322,24 +313,10 @@ class EventiController extends ChangeNotifier {
         throw const AppException('Evento non valido.');
       }
 
-      final partecipazioni = db.tabella('partecipazioni_eventi');
-
-      if (iscritto(eventoId)) {
-        await partecipazioni.elimina(
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('evento_id', eventoId),
-            FiltroDb.uguale('partecipante_id', userId),
-          ],
-        );
-      } else {
-        await partecipazioni.inserisci(
-          <String, dynamic>{
-            'evento_id': eventoId,
-            'partecipante_id': userId,
-          },
-          colonne: 'evento_id',
-        );
-      }
+      await db.rpc(
+        'app_evento_iscrizione',
+        parametri: {'p_evento_id': eventoId, 'p_iscritto': !iscritto(eventoId)},
+      );
 
       await carica();
       return null;
@@ -361,22 +338,21 @@ class EventiController extends ChangeNotifier {
         throw const AppException('Operazione non autorizzata.');
       }
 
-      await db.tabella('partecipazioni_eventi').aggiorna(
-        <String, dynamic>{'presente': presente},
-        filtri: <FiltroDb>[
-          FiltroDb.uguale('evento_id', eventoId),
-          FiltroDb.uguale('partecipante_id', partecipanteId),
-        ],
-        colonne: 'evento_id',
+      await db.rpc(
+        'app_evento_presenza',
+        parametri: {
+          'p_evento_id': eventoId,
+          'p_partecipante_id': partecipanteId,
+          'p_presente': presente,
+        },
       );
 
       if (presente && haQuestionario(eventoId)) {
         final evento = eventi.cast<Map<String, dynamic>?>().firstWhere(
-              (riga) => riga?['id']?.toString() == eventoId,
-              orElse: () => null,
-            );
-        final titoloEvento =
-            evento?['titolo']?.toString().trim() ?? 'evento';
+          (riga) => riga?['id']?.toString() == eventoId,
+          orElse: () => null,
+        );
+        final titoloEvento = evento?['titolo']?.toString().trim() ?? 'evento';
 
         try {
           await NotificheAutomaticheService.inviaUtenti(
@@ -405,36 +381,31 @@ class EventiController extends ChangeNotifier {
   Future<Map<String, dynamic>?> caricaQuestionarioEvento(
     String eventoId,
   ) async {
-    final questionario = await db.tabella('questionari').singolo(
-      filtri: <FiltroDb>[
-        const FiltroDb.uguale('provider', 'interno'),
-        FiltroDb.uguale('evento_id', eventoId),
-        const FiltroDb.uguale('aperto', true),
-      ],
-    );
+    final questionario = await db
+        .tabella('questionari')
+        .singolo(
+          filtri: <FiltroDb>[
+            const FiltroDb.uguale('provider', 'interno'),
+            FiltroDb.uguale('evento_id', eventoId),
+            const FiltroDb.uguale('aperto', true),
+          ],
+        );
 
     if (questionario == null) return null;
 
     final templateId = questionario['template_id']?.toString() ?? '';
     if (templateId.isEmpty) {
-      throw const AppException(
-        'Template del questionario non disponibile.',
-      );
+      throw const AppException('Template del questionario non disponibile.');
     }
 
-    final domande = await db.tabella('questionari_domande').elenco(
-      filtri: <FiltroDb>[
-        FiltroDb.uguale('template_id', templateId),
-      ],
-      ordinamenti: const <OrdineDb>[
-        OrdineDb('ordine'),
-      ],
-    );
+    final domande = await db
+        .tabella('questionari_domande')
+        .elenco(
+          filtri: <FiltroDb>[FiltroDb.uguale('template_id', templateId)],
+          ordinamenti: const <OrdineDb>[OrdineDb('ordine')],
+        );
 
-    return <String, dynamic>{
-      'questionario': questionario,
-      'domande': domande,
-    };
+    return <String, dynamic>{'questionario': questionario, 'domande': domande};
   }
 
   /// Registra la compilazione del questionario privato dell'evento.
@@ -448,56 +419,19 @@ class EventiController extends ChangeNotifier {
         throw const AppException('Sessione non valida.');
       }
 
-      final esistente =
-          await db.tabella('questionari_compilazioni').singolo(
-        colonne: 'id',
-        filtri: <FiltroDb>[
-          FiltroDb.uguale('questionario_id', questionarioId),
-          FiltroDb.uguale('user_id', userId),
-        ],
-      );
-
-      if (esistente != null) {
-        throw const AppException(
-          'Hai già compilato questo questionario.',
-        );
-      }
-
-      final compilazione =
-          await db.tabella('questionari_compilazioni').inserisci(
-        <String, dynamic>{
-          'questionario_id': questionarioId,
-          'user_id': userId,
-        },
-        colonne: 'id',
-      );
-
-      final compilazioneId = compilazione['id']?.toString() ?? '';
+      final compilazioneId =
+          (await db.rpc(
+            'app_questionario_risposte_evento',
+            parametri: {
+              'p_questionario_id': questionarioId,
+              'p_risposte': risposte,
+            },
+          ))?.toString() ??
+          '';
       if (compilazioneId.isEmpty) {
         throw const AppException(
           'Identificativo della compilazione non disponibile.',
         );
-      }
-
-      try {
-        await db.tabella('questionari_risposte').inserisciMolti(
-          <Map<String, dynamic>>[
-            for (final risposta in risposte.entries)
-              <String, dynamic>{
-                'compilazione_id': compilazioneId,
-                'domanda_id': risposta.key,
-                'valore': risposta.value,
-              },
-          ],
-          colonne: 'id',
-        );
-      } catch (_) {
-        await db.tabella('questionari_compilazioni').elimina(
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('id', compilazioneId),
-          ],
-        );
-        rethrow;
       }
 
       await carica();
@@ -531,16 +465,12 @@ class EventiController extends ChangeNotifier {
 
       final anno = dati['anno_accademico']?.toString().trim() ?? '';
       if (anno.isEmpty) {
-        throw const AppException(
-          'Devi selezionare l’anno accademico.',
-        );
+        throw const AppException('Devi selezionare l’anno accademico.');
       }
 
       final titolo = dati['titolo']?.toString().trim() ?? '';
       if (titolo.isEmpty) {
-        throw const AppException(
-          'Il titolo dell’evento è obbligatorio.',
-        );
+        throw const AppException('Il titolo dell’evento è obbligatorio.');
       }
 
       if (locandinaBytes != null &&
@@ -556,25 +486,24 @@ class EventiController extends ChangeNotifier {
       if (id != null && (locandinaBytes != null || rimuoviLocandina)) {
         final eventoEsistente = await tabellaEventi.singolo(
           colonne: 'locandina_url',
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('id', id),
-          ],
+          filtri: <FiltroDb>[FiltroDb.uguale('id', id)],
         );
-        locandinaPrecedente =
-            eventoEsistente?['locandina_url']?.toString();
+        locandinaPrecedente = eventoEsistente?['locandina_url']?.toString();
       }
 
       late final String eventoId;
 
       if (id == null) {
-        final creato = await tabellaEventi.inserisci(
-          <String, dynamic>{
-            ...dati,
-            'attiva': dati['attiva'] ?? true,
+        final risposta = await db.rpc(
+          'app_evento_crea',
+          parametri: {
+            'p_valori': <String, dynamic>{
+              ...dati,
+              'attiva': dati['attiva'] ?? true,
+            },
           },
-          colonne: 'id',
         );
-        eventoId = creato['id']?.toString() ?? '';
+        eventoId = (risposta as Map)['id']?.toString() ?? '';
         if (eventoId.isEmpty) {
           throw const AppException(
             'Identificativo dell’evento non disponibile.',
@@ -583,23 +512,17 @@ class EventiController extends ChangeNotifier {
         eventoCreatoId = eventoId;
       } else {
         eventoId = id;
-        await tabellaEventi.aggiorna(
-          dati,
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('id', id),
-          ],
-          colonne: 'id',
+        await db.rpc(
+          'app_evento_modifica',
+          parametri: {'p_id': id, 'p_valori': dati},
         );
       }
 
       if (rimuoviLocandina) {
         await _rimuoviLocandinaStorage(locandinaPrecedente);
-        await tabellaEventi.aggiorna(
-          <String, dynamic>{'locandina_url': null},
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('id', eventoId),
-          ],
-          colonne: 'id',
+        await db.rpc(
+          'app_evento_locandina',
+          parametri: <String, dynamic>{'p_id': eventoId, 'p_url': null},
         );
       } else if (locandinaBytes != null && locandinaNomeFile != null) {
         final nuovaUrl = await _caricaLocandina(
@@ -609,12 +532,9 @@ class EventiController extends ChangeNotifier {
           urlPrecedente: locandinaPrecedente,
         );
 
-        await tabellaEventi.aggiorna(
-          <String, dynamic>{'locandina_url': nuovaUrl},
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('id', eventoId),
-          ],
-          colonne: 'id',
+        await db.rpc(
+          'app_evento_locandina',
+          parametri: <String, dynamic>{'p_id': eventoId, 'p_url': nuovaUrl},
         );
       }
 
@@ -645,10 +565,9 @@ class EventiController extends ChangeNotifier {
     } catch (e) {
       if (eventoCreatoId != null) {
         try {
-          await db.tabella('eventi').elimina(
-            filtri: <FiltroDb>[
-              FiltroDb.uguale('id', eventoCreatoId),
-            ],
+          await db.rpc(
+            'app_evento_elimina',
+            parametri: {'p_id': eventoCreatoId},
           );
         } catch (_) {
           // Pulizia best effort.
@@ -683,16 +602,14 @@ class EventiController extends ChangeNotifier {
     if (esistente == null) {
       if (templateQuestionarioId == null) return;
 
-      await questionari.inserisci(
-        <String, dynamic>{
-          'template_id': templateQuestionarioId,
-          'titolo': 'Gradimento - $titoloEvento',
-          'provider': 'interno',
-          'evento_id': eventoId,
-          'aperto': true,
-          'created_by': db.userIdCorrente,
+      await db.rpc(
+        'app_questionario_evento_salva',
+        parametri: <String, dynamic>{
+          'p_id': null,
+          'p_evento_id': eventoId,
+          'p_template_id': templateQuestionarioId,
+          'p_titolo': 'Gradimento - $titoloEvento',
         },
-        colonne: 'id',
       );
       return;
     }
@@ -700,14 +617,15 @@ class EventiController extends ChangeNotifier {
     final questionarioId = esistente['id']?.toString() ?? '';
     if (questionarioId.isEmpty) return;
 
-    final compilazioni =
-        await db.tabella('questionari_compilazioni').elenco(
-      colonne: 'id',
-      filtri: <FiltroDb>[
-        FiltroDb.uguale('questionario_id', questionarioId),
-      ],
-      limite: 1,
-    );
+    final compilazioni = await db
+        .tabella('questionari_compilazioni')
+        .elenco(
+          colonne: 'id',
+          filtri: <FiltroDb>[
+            FiltroDb.uguale('questionario_id', questionarioId),
+          ],
+          limite: 1,
+        );
     final haCompilazioni = compilazioni.isNotEmpty;
 
     if (templateQuestionarioId == null) {
@@ -717,10 +635,9 @@ class EventiController extends ChangeNotifier {
         );
       }
 
-      await questionari.elimina(
-        filtri: <FiltroDb>[
-          FiltroDb.uguale('id', questionarioId),
-        ],
+      await db.rpc(
+        'app_questionario_evento_elimina',
+        parametri: <String, dynamic>{'p_id': questionarioId},
       );
       return;
     }
@@ -732,15 +649,14 @@ class EventiController extends ChangeNotifier {
       );
     }
 
-    await questionari.aggiorna(
-      <String, dynamic>{
-        'template_id': templateQuestionarioId,
-        'titolo': 'Gradimento - $titoloEvento',
+    await db.rpc(
+      'app_questionario_evento_salva',
+      parametri: <String, dynamic>{
+        'p_id': questionarioId,
+        'p_evento_id': eventoId,
+        'p_template_id': templateQuestionarioId,
+        'p_titolo': 'Gradimento - $titoloEvento',
       },
-      filtri: <FiltroDb>[
-        FiltroDb.uguale('id', questionarioId),
-      ],
-      colonne: 'id',
     );
   }
 
@@ -753,9 +669,7 @@ class EventiController extends ChangeNotifier {
       final tabellaEventi = db.tabella('eventi');
       final prima = await tabellaEventi.singolo(
         colonne: 'id, locandina_url',
-        filtri: <FiltroDb>[
-          FiltroDb.uguale('id', id),
-        ],
+        filtri: <FiltroDb>[FiltroDb.uguale('id', id)],
       );
 
       if (prima == null) {
@@ -764,11 +678,7 @@ class EventiController extends ChangeNotifier {
 
       final locandinaUrl = prima['locandina_url']?.toString();
 
-      await tabellaEventi.elimina(
-        filtri: <FiltroDb>[
-          FiltroDb.uguale('id', id),
-        ],
-      );
+      await db.rpc('app_evento_elimina', parametri: {'p_id': id});
 
       try {
         await _rimuoviLocandinaStorage(locandinaUrl);
@@ -800,8 +710,7 @@ class EventiController extends ChangeNotifier {
     }
 
     final parti = nomeFile.split('.');
-    final estensione =
-        parti.length > 1 ? parti.last.trim().toLowerCase() : '';
+    final estensione = parti.length > 1 ? parti.last.trim().toLowerCase() : '';
 
     if (!<String>{'jpg', 'jpeg', 'png'}.contains(estensione)) {
       throw const AppException(
@@ -810,10 +719,8 @@ class EventiController extends ChangeNotifier {
     }
 
     final mimeType = estensione == 'png' ? 'image/png' : 'image/jpeg';
-    final estensioneNormalizzata =
-        estensione == 'jpeg' ? 'jpg' : estensione;
-    final percorso =
-        'eventi/$eventoId/locandina.$estensioneNormalizzata';
+    final estensioneNormalizzata = estensione == 'jpeg' ? 'jpg' : estensione;
+    final percorso = 'eventi/$eventoId/locandina.$estensioneNormalizzata';
 
     final vecchioPath = _storagePathDaUrl(urlPrecedente);
     if (vecchioPath != null && vecchioPath != percorso) {

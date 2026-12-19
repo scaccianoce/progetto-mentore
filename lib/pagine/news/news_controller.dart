@@ -43,21 +43,20 @@ class NewsController extends ChangeNotifier {
     final idSelezionato = _selezionata?['id']?.toString();
 
     try {
-      final risultati = await db.tabella('news').elenco(
-        filtri: <FiltroDb>[
-          if (partecipante) const FiltroDb.uguale('attiva', true),
-        ],
-        ordinamenti: const <OrdineDb>[
-          OrdineDb('data_pubblicazione', crescente: false),
-          OrdineDb('id', crescente: false),
-        ],
-      );
+      final risultati = await db
+          .tabella('news')
+          .elenco(
+            filtri: <FiltroDb>[
+              if (partecipante) const FiltroDb.uguale('attiva', true),
+            ],
+            ordinamenti: const <OrdineDb>[
+              OrdineDb('data_pubblicazione', crescente: false),
+              OrdineDb('id', crescente: false),
+            ],
+          );
 
       _news = risultati;
-      _selezionata = _trovaSelezionata(
-        risultati,
-        idPreferito: idSelezionato,
-      );
+      _selezionata = _trovaSelezionata(risultati, idPreferito: idSelezionato);
     } catch (e) {
       final errore = AppErrorMapper.converti(
         e,
@@ -91,25 +90,26 @@ class NewsController extends ChangeNotifier {
 
     try {
       final valoriNormalizzati = normalizzaNews(valori, esistente);
-      final tabella = db.tabella('news');
-
       final Map<String, dynamic> salvata;
       if (esistente == null) {
-        salvata = await tabella.inserisci(valoriNormalizzati);
+        final risposta = await db.rpc(
+          'app_news_crea',
+          parametri: {'p_valori': valoriNormalizzati},
+        );
+        salvata = Map<String, dynamic>.from(risposta as Map);
       } else {
         final id = esistente['id'];
         if (id == null || id.toString().trim().isEmpty) {
-          throw const AppException('Identificativo della news non disponibile.');
+          throw const AppException(
+            'Identificativo della news non disponibile.',
+          );
         }
 
-        final aggiornata = await tabella.aggiornaSingolo(
-          valoriNormalizzati,
-          filtri: <FiltroDb>[FiltroDb.uguale('id', id)],
+        final risposta = await db.rpc(
+          'app_news_modifica',
+          parametri: {'p_id': id, 'p_valori': valoriNormalizzati},
         );
-        if (aggiornata == null) {
-          throw const AppException('News non trovata o non modificabile.');
-        }
-        salvata = aggiornata;
+        salvata = Map<String, dynamic>.from(risposta as Map);
       }
 
       await _ricaricaDopoScrittura(salvata['id']?.toString());
@@ -143,9 +143,7 @@ class NewsController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await db.tabella('news').elimina(
-        filtri: <FiltroDb>[FiltroDb.uguale('id', id)],
-      );
+      await db.rpc('app_news_elimina', parametri: {'p_id': id});
       await _ricaricaDopoScrittura(null);
     } catch (e) {
       final errore = AppErrorMapper.converti(
@@ -163,21 +161,20 @@ class NewsController extends ChangeNotifier {
   /// Ricarica i dati dopo insert/update/delete preservando, quando possibile,
   /// il record appena salvato come selezione corrente.
   Future<void> _ricaricaDopoScrittura(String? idPreferito) async {
-    final risultati = await db.tabella('news').elenco(
-      filtri: <FiltroDb>[
-        if (partecipante) const FiltroDb.uguale('attiva', true),
-      ],
-      ordinamenti: const <OrdineDb>[
-        OrdineDb('data_pubblicazione', crescente: false),
-        OrdineDb('id', crescente: false),
-      ],
-    );
+    final risultati = await db
+        .tabella('news')
+        .elenco(
+          filtri: <FiltroDb>[
+            if (partecipante) const FiltroDb.uguale('attiva', true),
+          ],
+          ordinamenti: const <OrdineDb>[
+            OrdineDb('data_pubblicazione', crescente: false),
+            OrdineDb('id', crescente: false),
+          ],
+        );
 
     _news = risultati;
-    _selezionata = _trovaSelezionata(
-      risultati,
-      idPreferito: idPreferito,
-    );
+    _selezionata = _trovaSelezionata(risultati, idPreferito: idPreferito);
   }
 
   /// Cerca il record preferito; se non esiste seleziona il primo disponibile.

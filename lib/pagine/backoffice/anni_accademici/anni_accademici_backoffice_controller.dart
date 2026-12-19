@@ -25,25 +25,24 @@ class RiepilogoAnnoAccademico {
     required this.mediaPresenzeHom,
   });
 
-  factory RiepilogoAnnoAccademico.vuoto(String anno) =>
-      RiepilogoAnnoAccademico(
-        anno: anno,
-        partecipanti: 0,
-        daConfermare: 0,
-        confermati: 0,
-        rinunce: 0,
-        insegnamenti: 0,
-        insegnamentiMentorati: 0,
-        mentoraggiConclusi: 0,
-        eventi: 0,
-        iscrizioniEventi: 0,
-        presenzeEventi: 0,
-        mediaPresenzeEventi: 0,
-        houseOfMentore: 0,
-        iscrizioniHom: 0,
-        presenzeHom: 0,
-        mediaPresenzeHom: 0,
-      );
+  factory RiepilogoAnnoAccademico.vuoto(String anno) => RiepilogoAnnoAccademico(
+    anno: anno,
+    partecipanti: 0,
+    daConfermare: 0,
+    confermati: 0,
+    rinunce: 0,
+    insegnamenti: 0,
+    insegnamentiMentorati: 0,
+    mentoraggiConclusi: 0,
+    eventi: 0,
+    iscrizioniEventi: 0,
+    presenzeEventi: 0,
+    mediaPresenzeEventi: 0,
+    houseOfMentore: 0,
+    iscrizioniHom: 0,
+    presenzeHom: 0,
+    mediaPresenzeHom: 0,
+  );
 
   final String anno;
   final int partecipanti;
@@ -100,22 +99,21 @@ class BackofficeDatiAnno {
 
   Map<String, List<Map<String, dynamic>>> esportazione({
     required List<Map<String, dynamic>> rigaAnno,
-  }) =>
-      <String, List<Map<String, dynamic>>>{
-        'anni_accademici': rigaAnno,
-        'anagrafica': anagrafiche,
-        'anagrafica_riservata': riservati,
-        'user_roles': ruoli,
-        'insegnamenti': insegnamenti,
-        'mentoraggi': mentoraggi,
-        'mentoraggio_mentori': assegnazioni,
-        'eventi': eventi,
-        'partecipazioni_eventi': partecipazioniEventi,
-        'partecipazioni_annuali': partecipazioniAnnuali,
-        'house_of_mentore': houseOfMentore,
-        'house_of_mentore_opzioni': opzioniHouseOfMentore,
-        'partecipazioni_house_of_mentore': partecipazioniHouseOfMentore,
-      };
+  }) => <String, List<Map<String, dynamic>>>{
+    'anni_accademici': rigaAnno,
+    'anagrafica': anagrafiche,
+    'anagrafica_riservata': riservati,
+    'user_roles': ruoli,
+    'insegnamenti': insegnamenti,
+    'mentoraggi': mentoraggi,
+    'mentoraggio_mentori': assegnazioni,
+    'eventi': eventi,
+    'partecipazioni_eventi': partecipazioniEventi,
+    'partecipazioni_annuali': partecipazioniAnnuali,
+    'house_of_mentore': houseOfMentore,
+    'house_of_mentore_opzioni': opzioniHouseOfMentore,
+    'partecipazioni_house_of_mentore': partecipazioniHouseOfMentore,
+  };
 }
 
 /// Controller del backoffice Anni accademici.
@@ -158,11 +156,11 @@ class AnniAccademiciBackofficeController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final righeAnni = await db.tabella('anni_accademici').elenco(
-        ordinamenti: const <OrdineDb>[
-          OrdineDb('codice', crescente: false),
-        ],
-      );
+      final righeAnni = await db
+          .tabella('anni_accademici')
+          .elenco(
+            ordinamenti: const <OrdineDb>[OrdineDb('codice', crescente: false)],
+          );
 
       anni
         ..clear()
@@ -173,8 +171,7 @@ class AnniAccademiciBackofficeController extends ChangeNotifier {
     } catch (e) {
       errore = AppErrorMapper.converti(
         e,
-        messaggioGenerico:
-            'Impossibile caricare gli anni accademici.',
+        messaggioGenerico: 'Impossibile caricare gli anni accademici.',
       ).messaggio;
     } finally {
       caricamento = false;
@@ -193,9 +190,7 @@ class AnniAccademiciBackofficeController extends ChangeNotifier {
         db.tabella('house_of_mentore').elenco(),
         db.tabella('partecipazioni_house_of_mentore').elenco(),
         db.tabella('partecipazioni_annuali').elenco(),
-        db.tabella('user_roles').elenco(
-          colonne: 'user_id, role',
-        ),
+        db.tabella('user_roles').elenco(colonne: 'user_id, role'),
       ]);
 
   /// Carica tutte le relazioni necessarie per esportare un singolo anno.
@@ -203,9 +198,7 @@ class AnniAccademiciBackofficeController extends ChangeNotifier {
     String anno, {
     bool caricaAnagrafiche = true,
   }) async {
-    final filtroAnno = <FiltroDb>[
-      FiltroDb.uguale('anno_accademico', anno),
-    ];
+    final filtroAnno = <FiltroDb>[FiltroDb.uguale('anno_accademico', anno)];
 
     final principali = await Future.wait<List<Map<String, dynamic>>>([
       db.tabella('mentoraggi').elenco(filtri: filtroAnno),
@@ -226,26 +219,10 @@ class AnniAccademiciBackofficeController extends ChangeNotifier {
 
     final collegati = await Future.wait<List<Map<String, dynamic>>>([
       _elencoPerIds('insegnamenti', 'id', insegnamentoIds),
-      _elencoPerIds(
-        'mentoraggio_mentori',
-        'mentoraggio_id',
-        mentoraggioIds,
-      ),
-      _elencoPerIds(
-        'partecipazioni_eventi',
-        'evento_id',
-        eventoIds,
-      ),
-      _elencoPerIds(
-        'house_of_mentore_opzioni',
-        'evento_id',
-        houseIds,
-      ),
-      _elencoPerIds(
-        'partecipazioni_house_of_mentore',
-        'evento_id',
-        houseIds,
-      ),
+      _elencoPerIds('mentoraggio_mentori', 'mentoraggio_id', mentoraggioIds),
+      _elencoPerIds('partecipazioni_eventi', 'evento_id', eventoIds),
+      _elencoPerIds('house_of_mentore_opzioni', 'evento_id', houseIds),
+      _elencoPerIds('partecipazioni_house_of_mentore', 'evento_id', houseIds),
     ]);
 
     final insegnamenti = collegati[0];
@@ -285,9 +262,7 @@ class AnniAccademiciBackofficeController extends ChangeNotifier {
       ...partecipazioniHouse
           .map((r) => r['partecipante_id']?.toString())
           .whereType<String>(),
-      ...annuali
-          .map((r) => r['user_id']?.toString())
-          .whereType<String>(),
+      ...annuali.map((r) => r['user_id']?.toString()).whereType<String>(),
     }..removeWhere((id) => id.isEmpty || id == 'null');
 
     final ids = partecipanteIds.toList(growable: false);
@@ -314,138 +289,88 @@ class AnniAccademiciBackofficeController extends ChangeNotifier {
     );
   }
 
-  Future<List<Map<String, dynamic>>> caricaRigaAnno(String anno) =>
-      db.tabella('anni_accademici').elenco(
-        filtri: <FiltroDb>[
-          FiltroDb.uguale('codice', anno),
-        ],
-      );
+  Future<List<Map<String, dynamic>>> caricaRigaAnno(String anno) => db
+      .tabella('anni_accademici')
+      .elenco(filtri: <FiltroDb>[FiltroDb.uguale('codice', anno)]);
 
   /// Crea un nuovo anno inizialmente in preparazione.
   Future<String?> aggiungiAnno(
     String codice,
     String? dataInizio,
     String? dataFine,
-  ) =>
-      _esegui(
-        messaggio: 'Impossibile creare l’anno accademico.',
-        azione: () async {
-          _verificaAmministratore();
+  ) => _esegui(
+    messaggio: 'Impossibile creare l’anno accademico.',
+    azione: () async {
+      _verificaAmministratore();
 
-          final codicePulito = codice.trim();
-          if (codicePulito.isEmpty) {
-            throw const AppException(
-              'Il codice dell’anno accademico è obbligatorio.',
-            );
-          }
+      final codicePulito = codice.trim();
+      if (codicePulito.isEmpty) {
+        throw const AppException(
+          'Il codice dell’anno accademico è obbligatorio.',
+        );
+      }
 
-          await db.tabella('anni_accademici').inserisci(
-            <String, dynamic>{
-              'codice': codicePulito,
-              'data_inizio': dataInizio,
-              'data_fine': dataFine,
-              'stato': 'preparazione',
-              'corrente': false,
-            },
-            colonne: 'codice',
-          );
+      await db.rpc(
+        'app_anno_crea',
+        parametri: {
+          'p_codice': codicePulito,
+          'p_data_inizio': dataInizio,
+          'p_data_fine': dataFine,
         },
       );
+    },
+  );
 
   /// Modifica lo stato dell'anno e mantiene coerente il flag `corrente`.
-  Future<String?> impostaStatoAnno(
-    String codice,
-    String stato,
-  ) =>
-      _esegui(
-        messaggio:
-            'Impossibile modificare lo stato dell’anno accademico.',
-        azione: () async {
-          _verificaAmministratore();
+  Future<String?> impostaStatoAnno(String codice, String stato) => _esegui(
+    messaggio: 'Impossibile modificare lo stato dell’anno accademico.',
+    azione: () async {
+      _verificaAmministratore();
 
-          const stati = <String>{
-            'preparazione',
-            'attivo',
-            'chiuso',
-          };
-          if (!stati.contains(stato)) {
-            throw const AppException(
-              'Stato dell’anno accademico non valido.',
-            );
-          }
+      const stati = <String>{'preparazione', 'attivo', 'chiuso'};
+      if (!stati.contains(stato)) {
+        throw const AppException('Stato dell’anno accademico non valido.');
+      }
 
-          final tabella = db.tabella('anni_accademici');
+      await db.rpc(
+        'app_anno_stato',
+        parametri: {'p_codice': codice, 'p_stato': stato},
+      );
+    },
+  );
 
-          if (stato == 'attivo') {
-            for (final anno in anni) {
-              final altroCodice = anno['codice']?.toString();
-              if (altroCodice == null ||
-                  altroCodice.isEmpty ||
-                  altroCodice == codice ||
-                  anno['corrente'] != true) {
-                continue;
-              }
+  /// Genera le richieste annuali senza duplicare righe già presenti.
+  Future<String?> generaRichiestePartecipazione(
+    String annoDestinazione, {
+    String? annoSorgente,
+  }) => _esegui(
+    messaggio: 'Impossibile generare le richieste di partecipazione.',
+    azione: () async {
+      _verificaAmministratore();
 
-              await tabella.aggiorna(
-                <String, dynamic>{
-                  'corrente': false,
-                  if (_statoAnno(anno) == 'attivo') 'stato': 'chiuso',
-                },
-                filtri: <FiltroDb>[
-                  FiltroDb.uguale('codice', altroCodice),
-                ],
-                colonne: 'codice',
-              );
-            }
-          }
+      final sorgente = annoSorgente ?? annoAttivo;
 
-          await tabella.aggiorna(
-            <String, dynamic>{
-              'stato': stato,
-              'corrente': stato == 'attivo',
-            },
-            filtri: <FiltroDb>[
-              FiltroDb.uguale('codice', codice),
-            ],
-            colonne: 'codice',
-          );
+      if (sorgente == null || sorgente.isEmpty) {
+        throw const AppException(
+          'Nessun anno attivo disponibile come sorgente.',
+        );
+      }
+
+      if (sorgente == annoDestinazione) {
+        throw const AppException(
+          'Anno sorgente e destinazione devono essere diversi.',
+        );
+      }
+
+      await db.rpc(
+        'partecipazioni_annuali_genera',
+        parametri: <String, dynamic>{
+          'p_anno_destinazione': annoDestinazione,
+          'p_anno_sorgente': sorgente,
         },
       );
-
-/// Genera le richieste annuali senza duplicare righe già presenti.
-Future<String?> generaRichiestePartecipazione(
-  String annoDestinazione, {
-  String? annoSorgente,
-}) =>
-    _esegui(
-      messaggio:
-          'Impossibile generare le richieste di partecipazione.',
-      azione: () async {
-        _verificaAmministratore();
-
-        final sorgente = annoSorgente ?? annoAttivo;
-
-        if (sorgente == null || sorgente.isEmpty) {
-          throw const AppException(
-            'Nessun anno attivo disponibile come sorgente.',
-          );
-        }
-
-        if (sorgente == annoDestinazione) {
-          throw const AppException(
-            'Anno sorgente e destinazione devono essere diversi.',
-          );
-        }
-
-        await db.rpc(
-          'partecipazioni_annuali_genera',
-          parametri: <String, dynamic>{
-            'p_anno_destinazione': annoDestinazione,
-            'p_anno_sorgente': sorgente,
-          },
-        );
-      },
-    );
+    },
+  );
 
   Future<List<Map<String, dynamic>>> _elencoPerIds(
     String tabella,
@@ -458,16 +383,14 @@ Future<String?> generaRichiestePartecipazione(
       );
     }
 
-    return db.tabella(tabella).elenco(
-      filtri: <FiltroDb>[
-        FiltroDb.inLista(campo, ids.cast<Object>()),
-      ],
-    );
+    return db
+        .tabella(tabella)
+        .elenco(
+          filtri: <FiltroDb>[FiltroDb.inLista(campo, ids.cast<Object>())],
+        );
   }
 
-  void _calcolaRiepiloghi(
-    List<List<Map<String, dynamic>>> dati,
-  ) {
+  void _calcolaRiepiloghi(List<List<Map<String, dynamic>>> dati) {
     final insegnamenti = dati[0];
     final mentoraggi = dati[1];
     final assegnazioni = dati[2];
@@ -485,9 +408,7 @@ Future<String?> generaRichiestePartecipazione(
       if (anno.isEmpty) continue;
 
       final mentoraggiAnno = mentoraggi
-          .where(
-            (r) => r['anno_accademico']?.toString() == anno,
-          )
+          .where((r) => r['anno_accademico']?.toString() == anno)
           .toList(growable: false);
 
       final insegnamentoIds = mentoraggiAnno
@@ -496,9 +417,7 @@ Future<String?> generaRichiestePartecipazione(
           .toSet();
 
       final insegnamentiAnno = insegnamenti
-          .where(
-            (r) => insegnamentoIds.contains(r['id']?.toString()),
-          )
+          .where((r) => insegnamentoIds.contains(r['id']?.toString()))
           .toList(growable: false);
 
       final mentoraggioIds = mentoraggiAnno
@@ -508,8 +427,7 @@ Future<String?> generaRichiestePartecipazione(
 
       final mentoriIds = assegnazioni
           .where(
-            (r) => mentoraggioIds
-                .contains(r['mentoraggio_id']?.toString()),
+            (r) => mentoraggioIds.contains(r['mentoraggio_id']?.toString()),
           )
           .map((r) => r['mentore_id']?.toString())
           .whereType<String>();
@@ -518,15 +436,11 @@ Future<String?> generaRichiestePartecipazione(
           .map((r) => r['docente_id']?.toString())
           .whereType<String>();
 
-      final partecipantiEffettivi = <String>{
-        ...menteeIds,
-        ...mentoriIds,
-      }..removeWhere((id) => id.isEmpty || id == 'null');
+      final partecipantiEffettivi = <String>{...menteeIds, ...mentoriIds}
+        ..removeWhere((id) => id.isEmpty || id == 'null');
 
       final eventiAnno = eventi
-          .where(
-            (r) => r['anno_accademico']?.toString() == anno,
-          )
+          .where((r) => r['anno_accademico']?.toString() == anno)
           .toList(growable: false);
 
       final eventoIds = eventiAnno
@@ -535,9 +449,7 @@ Future<String?> generaRichiestePartecipazione(
           .toSet();
 
       final iscrizioniEventi = partecipazioniEventi
-          .where(
-            (r) => eventoIds.contains(r['evento_id']?.toString()),
-          )
+          .where((r) => eventoIds.contains(r['evento_id']?.toString()))
           .toList(growable: false);
 
       final presenzeEventi = iscrizioniEventi
@@ -545,9 +457,7 @@ Future<String?> generaRichiestePartecipazione(
           .length;
 
       final houseAnno = house
-          .where(
-            (r) => r['anno_accademico']?.toString() == anno,
-          )
+          .where((r) => r['anno_accademico']?.toString() == anno)
           .toList(growable: false);
 
       final houseIds = houseAnno
@@ -556,9 +466,7 @@ Future<String?> generaRichiestePartecipazione(
           .toSet();
 
       final iscrizioniHouse = partecipazioniHouse
-          .where(
-            (r) => houseIds.contains(r['evento_id']?.toString()),
-          )
+          .where((r) => houseIds.contains(r['evento_id']?.toString()))
           .toList(growable: false);
 
       final presenzeHouse = iscrizioniHouse
@@ -566,15 +474,15 @@ Future<String?> generaRichiestePartecipazione(
           .length;
 
       final annualiAnno = annuali
-          .where(
-            (r) => r['anno_accademico']?.toString() == anno,
-          )
+          .where((r) => r['anno_accademico']?.toString() == anno)
           .toList(growable: false);
 
       final amministratori = userRoles
           .where(
-            (r) => const <String>{'owner', 'organizer'}
-                .contains(r['role']?.toString()),
+            (r) => const <String>{
+              'owner',
+              'organizer',
+            }.contains(r['role']?.toString()),
           )
           .map((r) => r['user_id']?.toString())
           .whereType<String>()
@@ -595,25 +503,22 @@ Future<String?> generaRichiestePartecipazione(
         anno: anno,
         partecipanti: numeroPartecipanti,
         daConfermare: annualiAnno
-            .where(
-              (r) => r['stato']?.toString() == 'da_contattare',
-            )
+            .where((r) => r['stato']?.toString() == 'da_contattare')
             .length,
         confermati: annualiAnno
             .where(
-              (r) => const <String>{'confermato', 'nuovo'}
-                  .contains(r['stato']?.toString()),
+              (r) => const <String>{
+                'confermato',
+                'nuovo',
+              }.contains(r['stato']?.toString()),
             )
             .length,
         rinunce: annualiAnno
-            .where(
-              (r) => r['stato']?.toString() == 'rinuncia',
-            )
+            .where((r) => r['stato']?.toString() == 'rinuncia')
             .length,
         insegnamenti: insegnamentiAnno.length,
         insegnamentiMentorati: insegnamentoIds.length,
-        mentoraggiConclusi:
-            mentoraggiAnno.where(_mentoraggioConcluso).length,
+        mentoraggiConclusi: mentoraggiAnno.where(_mentoraggioConcluso).length,
         eventi: eventiAnno.length,
         iscrizioniEventi: iscrizioniEventi.length,
         presenzeEventi: presenzeEventi,
@@ -662,10 +567,7 @@ Future<String?> generaRichiestePartecipazione(
   }
 }
 
-List<String> _idsUnivoci(
-  List<Map<String, dynamic>> righe,
-  String campo,
-) =>
+List<String> _idsUnivoci(List<Map<String, dynamic>> righe, String campo) =>
     righe
         .map((r) => r[campo]?.toString())
         .whereType<String>()

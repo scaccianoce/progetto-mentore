@@ -6,10 +6,7 @@ import '../../../ui/dinamico_schema.dart';
 
 /// Membro del team di mentoraggio mostrato nel controllo annuale.
 class MembroTeamControllo {
-  const MembroTeamControllo({
-    required this.nome,
-    required this.tipo,
-  });
+  const MembroTeamControllo({required this.nome, required this.tipo});
 
   final String nome;
   final String tipo;
@@ -119,9 +116,8 @@ class BackofficeDatiAnno {
 /// Costruisce il riepilogo annuale completo e lo espone già pronto alla Page.
 /// Tutti gli accessi remoti passano da [DatabaseRepository].
 class ControlloPartecipantiBackofficeController extends ChangeNotifier {
-  ControlloPartecipantiBackofficeController({
-    DatabaseRepository? database,
-  }) : db = database ?? DatabaseRepository();
+  ControlloPartecipantiBackofficeController({DatabaseRepository? database})
+    : db = database ?? DatabaseRepository();
 
   static const String bucketSchedeSintesi = 'schede-sintesi';
 
@@ -142,12 +138,12 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final righe = await db.tabella('anni_accademici').elenco(
-        colonne: 'codice, corrente',
-        ordinamenti: const <OrdineDb>[
-          OrdineDb('codice', crescente: false),
-        ],
-      );
+      final righe = await db
+          .tabella('anni_accademici')
+          .elenco(
+            colonne: 'codice, corrente',
+            ordinamenti: const <OrdineDb>[OrdineDb('codice', crescente: false)],
+          );
 
       anni = righe
           .map((riga) => riga['codice']?.toString() ?? '')
@@ -198,8 +194,7 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
     } catch (e) {
       errore = AppErrorMapper.converti(
         e,
-        messaggioGenerico:
-            'Impossibile costruire il controllo partecipanti.',
+        messaggioGenerico: 'Impossibile costruire il controllo partecipanti.',
       ).messaggio;
     } finally {
       caricamento = false;
@@ -212,24 +207,13 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
     String anno, {
     bool caricaAnagrafiche = true,
   }) async {
-    final filtroAnno = <FiltroDb>[
-      FiltroDb.uguale('anno_accademico', anno),
-    ];
+    final filtroAnno = <FiltroDb>[FiltroDb.uguale('anno_accademico', anno)];
 
-    final risultatiPrincipali =
-        await Future.wait<List<Map<String, dynamic>>>([
-      db.tabella('mentoraggi').elenco(
-        filtri: filtroAnno,
-      ),
-      db.tabella('eventi').elenco(
-        filtri: filtroAnno,
-      ),
-      db.tabella('house_of_mentore').elenco(
-        filtri: filtroAnno,
-      ),
-      db.tabella('partecipazioni_annuali').elenco(
-        filtri: filtroAnno,
-      ),
+    final risultatiPrincipali = await Future.wait<List<Map<String, dynamic>>>([
+      db.tabella('mentoraggi').elenco(filtri: filtroAnno),
+      db.tabella('eventi').elenco(filtri: filtroAnno),
+      db.tabella('house_of_mentore').elenco(filtri: filtroAnno),
+      db.tabella('partecipazioni_annuali').elenco(filtri: filtroAnno),
     ]);
 
     final mentoraggi = risultatiPrincipali[0];
@@ -237,21 +221,13 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
     final house = risultatiPrincipali[2];
     final partecipazioniAnnuali = risultatiPrincipali[3];
 
-    final insegnamentoIds = _idsUnivoci(
-      mentoraggi,
-      'insegnamento_id',
-    );
+    final insegnamentoIds = _idsUnivoci(mentoraggi, 'insegnamento_id');
     final mentoraggioIds = _idsUnivoci(mentoraggi, 'id');
     final eventoIds = _idsUnivoci(eventi, 'id');
     final houseIds = _idsUnivoci(house, 'id');
 
-    final risultatiCollegati =
-        await Future.wait<List<Map<String, dynamic>>>([
-      _elencoPerIds(
-        tabella: 'insegnamenti',
-        campo: 'id',
-        ids: insegnamentoIds,
-      ),
+    final risultatiCollegati = await Future.wait<List<Map<String, dynamic>>>([
+      _elencoPerIds(tabella: 'insegnamenti', campo: 'id', ids: insegnamentoIds),
       _elencoPerIds(
         tabella: 'mentoraggio_mentori',
         campo: 'mentoraggio_id',
@@ -314,28 +290,18 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
       ...partecipazioniAnnuali
           .map((riga) => riga['user_id']?.toString())
           .whereType<String>(),
-    }..removeWhere(
-        (id) => id.isEmpty || id == 'null',
-      );
+    }..removeWhere((id) => id.isEmpty || id == 'null');
 
     final ids = partecipanteIds.toList(growable: false);
 
     final persone = await Future.wait<List<Map<String, dynamic>>>([
-      _elencoPerIds(
-        tabella: 'anagrafica',
-        campo: 'user_id',
-        ids: ids,
-      ),
+      _elencoPerIds(tabella: 'anagrafica', campo: 'user_id', ids: ids),
       _elencoPerIds(
         tabella: 'anagrafica_riservata',
         campo: 'user_id',
         ids: ids,
       ),
-      _elencoPerIds(
-        tabella: 'user_roles',
-        campo: 'user_id',
-        ids: ids,
-      ),
+      _elencoPerIds(tabella: 'user_roles', campo: 'user_id', ids: ids),
     ]);
 
     return BackofficeDatiAnno(
@@ -360,12 +326,9 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
     String id,
     Map<String, dynamic> valori,
   ) async {
-    await db.tabella('insegnamenti').aggiorna(
-      valori,
-      filtri: <FiltroDb>[
-        FiltroDb.uguale('id', id),
-      ],
-      colonne: 'id',
+    await db.rpc(
+      'app_controllo_insegnamento_modifica',
+      parametri: {'p_insegnamento_id': id, 'p_valori': valori},
     );
   }
 
@@ -376,29 +339,24 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
   ) async {
     await db.rpc(
       'mentoraggio_aggiorna_backoffice',
-      parametri: <String, dynamic>{
-        'p_mentoraggio_id': id,
-        'p_valori': valori,
-      },
+      parametri: <String, dynamic>{'p_mentoraggio_id': id, 'p_valori': valori},
     );
   }
 
   /// Carica assegnazioni, persone e stato attivo per la gestione del team.
   Future<List<dynamic>> caricaDatiTeam(String mentoraggioId) =>
       Future.wait<dynamic>([
-        db.tabella('mentoraggio_mentori').elenco(
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('mentoraggio_id', mentoraggioId),
-          ],
-        ),
-        db.tabella('anagrafica').elenco(
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('email_unipa'),
-          ],
-        ),
-        db.tabella('anagrafica_riservata').elenco(
-          colonne: 'user_id, attivo',
-        ),
+        db
+            .tabella('mentoraggio_mentori')
+            .elenco(
+              filtri: <FiltroDb>[
+                FiltroDb.uguale('mentoraggio_id', mentoraggioId),
+              ],
+            ),
+        db
+            .tabella('anagrafica')
+            .elenco(ordinamenti: const <OrdineDb>[OrdineDb('email_unipa')]),
+        db.tabella('anagrafica_riservata').elenco(colonne: 'user_id, attivo'),
       ]);
 
   Future<SchemaDatabase> caricaSchemaDatabase() =>
@@ -409,21 +367,20 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
     required Object mentoreId,
     required Object tipo,
   }) async {
-    await db.tabella('mentoraggio_mentori').elimina(
-      filtri: <FiltroDb>[
-        FiltroDb.uguale('mentoraggio_id', mentoraggioId),
-        FiltroDb.uguale('mentore_id', mentoreId),
-        FiltroDb.uguale('tipo', tipo),
-      ],
+    await db.rpc(
+      'app_mentoraggio_team_rimuovi',
+      parametri: {'p_mentoraggio_id': mentoraggioId, 'p_mentore_id': mentoreId},
     );
   }
 
-  Future<void> aggiungiAssegnazione(
-    Map<String, dynamic> valori,
-  ) async {
-    await db.tabella('mentoraggio_mentori').inserisci(
-      valori,
-      colonne: 'mentoraggio_id',
+  Future<void> aggiungiAssegnazione(Map<String, dynamic> valori) async {
+    await db.rpc(
+      'app_mentoraggio_team_imposta',
+      parametri: {
+        'p_mentoraggio_id': valori['mentoraggio_id'],
+        'p_mentore_id': valori['mentore_id'],
+        'p_tipo': valori['tipo'],
+      },
     );
   }
 
@@ -431,8 +388,7 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
   Future<String> urlSchedaSintesi(String valore) {
     final percorso = valore.trim();
 
-    if (percorso.startsWith('http://') ||
-        percorso.startsWith('https://')) {
+    if (percorso.startsWith('http://') || percorso.startsWith('https://')) {
       return Future<String>.value(percorso);
     }
 
@@ -450,26 +406,22 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
 
     final insegnamentiPerId = <String, Map<String, dynamic>>{
       for (final riga in dati.insegnamenti)
-        if (riga['id'] != null)
-          riga['id'].toString(): riga,
+        if (riga['id'] != null) riga['id'].toString(): riga,
     };
 
     final eventiPerId = <String, Map<String, dynamic>>{
       for (final riga in dati.eventi)
-        if (riga['id'] != null)
-          riga['id'].toString(): riga,
+        if (riga['id'] != null) riga['id'].toString(): riga,
     };
 
     final housePerId = <String, Map<String, dynamic>>{
       for (final riga in dati.houseOfMentore)
-        if (riga['id'] != null)
-          riga['id'].toString(): riga,
+        if (riga['id'] != null) riga['id'].toString(): riga,
     };
 
     final persone = <String, Map<String, dynamic>>{
       for (final persona in dati.anagrafiche)
-        if (persona['user_id'] != null)
-          persona['user_id'].toString(): persona,
+        if (persona['user_id'] != null) persona['user_id'].toString(): persona,
     };
 
     String nomePersona(String? id) {
@@ -478,8 +430,8 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
       final persona = persone[id];
       if (persona == null) return id!;
 
-      final nome =
-          '${persona['cognome'] ?? ''} ${persona['nome'] ?? ''}'.trim();
+      final nome = '${persona['cognome'] ?? ''} ${persona['nome'] ?? ''}'
+          .trim();
 
       if (nome.isNotEmpty) return nome;
       return persona['email_unipa']?.toString() ?? id!;
@@ -492,9 +444,8 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
       final mentore = <PercorsoMentoreControllo>[];
 
       for (final mentoraggio in dati.mentoraggi) {
-        final insegnamento = insegnamentiPerId[
-          mentoraggio['insegnamento_id']?.toString()
-        ];
+        final insegnamento =
+            insegnamentiPerId[mentoraggio['insegnamento_id']?.toString()];
         if (insegnamento == null) continue;
 
         final assegnati = dati.assegnazioni
@@ -515,11 +466,8 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
               team: assegnati
                   .map(
                     (assegnazione) => MembroTeamControllo(
-                      nome: nomePersona(
-                        assegnazione['mentore_id']?.toString(),
-                      ),
-                      tipo:
-                          assegnazione['tipo']?.toString() ?? '—',
+                      nome: nomePersona(assegnazione['mentore_id']?.toString()),
+                      tipo: assegnazione['tipo']?.toString() ?? '—',
                     ),
                   )
                   .toList(growable: false),
@@ -531,8 +479,7 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
         final miaAssegnazione = assegnati
             .where(
               (assegnazione) =>
-                  assegnazione['mentore_id']?.toString() ==
-                  partecipanteId,
+                  assegnazione['mentore_id']?.toString() == partecipanteId,
             )
             .firstOrNull;
 
@@ -542,8 +489,7 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
               insegnamento: _nomeInsegnamento(insegnamento),
               insegnamentoRiga: insegnamento,
               mentee: nomePersona(docenteId),
-              mioTipo:
-                  miaAssegnazione['tipo']?.toString() ?? '—',
+              mioTipo: miaAssegnazione['tipo']?.toString() ?? '—',
               altriTeam: assegnati
                   .where(
                     (assegnazione) =>
@@ -552,11 +498,8 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
                   )
                   .map(
                     (assegnazione) => MembroTeamControllo(
-                      nome: nomePersona(
-                        assegnazione['mentore_id']?.toString(),
-                      ),
-                      tipo:
-                          assegnazione['tipo']?.toString() ?? '—',
+                      nome: nomePersona(assegnazione['mentore_id']?.toString()),
+                      tipo: assegnazione['tipo']?.toString() ?? '—',
                     ),
                   )
                   .toList(growable: false),
@@ -568,15 +511,12 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
 
       final eventi = dati.partecipazioniEventi
           .where(
-            (riga) =>
-                riga['partecipante_id']?.toString() ==
-                partecipanteId,
+            (riga) => riga['partecipante_id']?.toString() == partecipanteId,
           )
           .map(
             (riga) => PartecipazioneEventoControllo(
               titolo:
-                  eventiPerId[riga['evento_id']?.toString()]
-                          ?['titolo']
+                  eventiPerId[riga['evento_id']?.toString()]?['titolo']
                       ?.toString() ??
                   riga['evento_id']?.toString() ??
                   '—',
@@ -587,14 +527,11 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
 
       final house = dati.partecipazioniHouseOfMentore
           .where(
-            (riga) =>
-                riga['partecipante_id']?.toString() ==
-                partecipanteId,
+            (riga) => riga['partecipante_id']?.toString() == partecipanteId,
           )
           .map(
             (riga) =>
-                housePerId[riga['evento_id']?.toString()]
-                        ?['titolo']
+                housePerId[riga['evento_id']?.toString()]?['titolo']
                     ?.toString() ??
                 riga['evento_id']?.toString() ??
                 '—',
@@ -603,10 +540,9 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
 
       risultato.add(
         PartecipanteAnnoControllo(
-          persona: persone[partecipanteId] ??
-              <String, dynamic>{
-                'user_id': partecipanteId,
-              },
+          persona:
+              persone[partecipanteId] ??
+              <String, dynamic>{'user_id': partecipanteId},
           mentee: mentee,
           mentore: mentore,
           eventi: eventi,
@@ -616,18 +552,14 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
     }
 
     risultato.sort((a, b) {
-      final cognomeA =
-          a.persona['cognome']?.toString().toLowerCase() ?? '';
-      final cognomeB =
-          b.persona['cognome']?.toString().toLowerCase() ?? '';
+      final cognomeA = a.persona['cognome']?.toString().toLowerCase() ?? '';
+      final cognomeB = b.persona['cognome']?.toString().toLowerCase() ?? '';
 
       final confronto = cognomeA.compareTo(cognomeB);
       if (confronto != 0) return confronto;
 
-      final nomeA =
-          a.persona['nome']?.toString().toLowerCase() ?? '';
-      final nomeB =
-          b.persona['nome']?.toString().toLowerCase() ?? '';
+      final nomeA = a.persona['nome']?.toString().toLowerCase() ?? '';
+      final nomeB = b.persona['nome']?.toString().toLowerCase() ?? '';
 
       return nomeA.compareTo(nomeB);
     });
@@ -646,18 +578,15 @@ class ControlloPartecipantiBackofficeController extends ChangeNotifier {
       );
     }
 
-    return db.tabella(tabella).elenco(
-      filtri: <FiltroDb>[
-        FiltroDb.inLista(campo, ids.cast<Object>()),
-      ],
-    );
+    return db
+        .tabella(tabella)
+        .elenco(
+          filtri: <FiltroDb>[FiltroDb.inLista(campo, ids.cast<Object>())],
+        );
   }
 }
 
-List<String> _idsUnivoci(
-  List<Map<String, dynamic>> righe,
-  String campo,
-) =>
+List<String> _idsUnivoci(List<Map<String, dynamic>> righe, String campo) =>
     righe
         .map((riga) => riga[campo]?.toString())
         .whereType<String>()
@@ -665,11 +594,8 @@ List<String> _idsUnivoci(
         .toSet()
         .toList(growable: false);
 
-String _nomeInsegnamento(
-  Map<String, dynamic> insegnamento,
-) {
-  final valore =
-      insegnamento['insegnamento']?.toString().trim();
+String _nomeInsegnamento(Map<String, dynamic> insegnamento) {
+  final valore = insegnamento['insegnamento']?.toString().trim();
 
   return valore != null && valore.isNotEmpty
       ? valore
@@ -677,9 +603,7 @@ String _nomeInsegnamento(
 }
 
 bool _valido(String? valore) =>
-    valore != null &&
-    valore.isNotEmpty &&
-    valore != 'null';
+    valore != null && valore.isNotEmpty && valore != 'null';
 
 extension<T> on Iterable<T> {
   T? get firstOrNull => isEmpty ? null : first;

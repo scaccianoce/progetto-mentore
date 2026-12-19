@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 
 import '../../../app/app_core.dart';
@@ -12,10 +11,8 @@ import '../../../supporto/utilita.dart';
 /// Le tabelle sono indicate direttamente dal controller; lo Storage e'
 /// utilizzato tramite le primitive generiche di [DatabaseRepository].
 class RisorseMentoringController extends ChangeNotifier {
-  RisorseMentoringController(
-    this.sessione, {
-    DatabaseRepository? database,
-  }) : db = database ?? DatabaseRepository();
+  RisorseMentoringController(this.sessione, {DatabaseRepository? database})
+    : db = database ?? DatabaseRepository();
 
   static const String bucket = 'risorse-mentoring';
   static const int dimensioneMassima = 20 * 1024 * 1024;
@@ -47,22 +44,24 @@ class RisorseMentoringController extends ChangeNotifier {
 
     try {
       final risultati = await Future.wait<List<Map<String, dynamic>>>([
-        db.tabella('risorse_mentoring').elenco(
-          filtri: const <FiltroDb>[
-            FiltroDb.uguale('attivo', true),
-          ],
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('categoria'),
-            OrdineDb('ordine'),
-            OrdineDb('titolo'),
-          ],
-        ),
-        db.tabella('anni_accademici').elenco(
-          colonne: 'codice',
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('codice', crescente: false),
-          ],
-        ),
+        db
+            .tabella('risorse_mentoring')
+            .elenco(
+              filtri: const <FiltroDb>[FiltroDb.uguale('attivo', true)],
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('categoria'),
+                OrdineDb('ordine'),
+                OrdineDb('titolo'),
+              ],
+            ),
+        db
+            .tabella('anni_accademici')
+            .elenco(
+              colonne: 'codice',
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('codice', crescente: false),
+              ],
+            ),
       ]);
 
       risorse
@@ -79,8 +78,7 @@ class RisorseMentoringController extends ChangeNotifier {
     } catch (e) {
       errore = AppErrorMapper.converti(
         e,
-        messaggioGenerico:
-            'Impossibile caricare le risorse per il mentoring.',
+        messaggioGenerico: 'Impossibile caricare le risorse per il mentoring.',
       ).messaggio;
     } finally {
       caricamento = false;
@@ -88,10 +86,9 @@ class RisorseMentoringController extends ChangeNotifier {
     }
   }
 
-  List<Map<String, dynamic>> perCategoria(String categoria) =>
-      risorse
-          .where((riga) => riga['categoria']?.toString() == categoria)
-          .toList(growable: false);
+  List<Map<String, dynamic>> perCategoria(String categoria) => risorse
+      .where((riga) => riga['categoria']?.toString() == categoria)
+      .toList(growable: false);
 
   /// Carica il file nel bucket privato e crea il record dei metadati.
   Future<String?> caricaRisorsa({
@@ -122,9 +119,7 @@ class RisorseMentoringController extends ChangeNotifier {
       }
 
       if (bytes.lengthInBytes > dimensioneMassima) {
-        throw const AppException(
-          'Il file supera il limite massimo di 20 MB.',
-        );
+        throw const AppException('Il file supera il limite massimo di 20 MB.');
       }
 
       final userId = db.userIdCorrente;
@@ -133,13 +128,9 @@ class RisorseMentoringController extends ChangeNotifier {
       }
 
       final nomeSicuro = nomeFileSicuro(nomeFile);
-      final categoriaSicura = nomeFileSicuro(
-        categoria,
-        consentiPunto: false,
-      );
+      final categoriaSicura = nomeFileSicuro(categoria, consentiPunto: false);
       final timestamp = DateTime.now().microsecondsSinceEpoch;
-      final percorso =
-          '$categoriaSicura/$timestamp-$userId-$nomeSicuro';
+      final percorso = '$categoriaSicura/$timestamp-$userId-$nomeSicuro';
 
       await db.caricaFileStorage(
         bucket: bucket,
@@ -150,8 +141,9 @@ class RisorseMentoringController extends ChangeNotifier {
       percorsoCaricato = percorso;
 
       try {
-        await db.tabella('risorse_mentoring').inserisci(
-          <String, dynamic>{
+        await db.rpc(
+          'app_risorsa_crea',
+          parametri: <String, dynamic>{
             'titolo': titoloPulito,
             'descrizione': _testoNull(descrizione),
             'categoria': categoria,
@@ -159,10 +151,7 @@ class RisorseMentoringController extends ChangeNotifier {
             'storage_path': percorso,
             'nome_file': nomeFile,
             'dimensione_bytes': bytes.lengthInBytes,
-            'uploaded_by': userId,
-            'attivo': true,
           },
-          colonne: 'id',
         );
       } catch (_) {
         try {
@@ -209,9 +198,7 @@ class RisorseMentoringController extends ChangeNotifier {
   Future<Uri> urlDownload(Map<String, dynamic> risorsa) async {
     final percorso = risorsa['storage_path']?.toString() ?? '';
     if (percorso.isEmpty) {
-      throw const AppException(
-        'Percorso del file non disponibile.',
-      );
+      throw const AppException('Percorso del file non disponibile.');
     }
 
     final url = await db.creaUrlFirmato(
@@ -243,22 +230,23 @@ class RisorseMentoringController extends ChangeNotifier {
         throw const AppException('Risorsa non valida.');
       }
 
-      await db.tabella('risorse_mentoring').elimina(
-        filtri: <FiltroDb>[
-          FiltroDb.uguale('id', id),
-        ],
+      final pathRpc = await db.rpc(
+        'app_risorsa_elimina',
+        parametri: {'p_id': id},
       );
+      final percorsoRpc = pathRpc?.toString();
+      final percorsoDaRimuovere = percorsoRpc == null || percorsoRpc.isEmpty
+          ? percorso
+          : percorsoRpc;
 
-      if (percorso != null && percorso.isNotEmpty) {
+      if (percorsoDaRimuovere != null && percorsoDaRimuovere.isNotEmpty) {
         try {
           await db.rimuoviFileStorage(
             bucket: bucket,
-            percorsi: <String>[percorso],
+            percorsi: <String>[percorsoDaRimuovere],
           );
         } catch (e) {
-          debugPrint(
-            'Pulizia file Storage non riuscita per $percorso: $e',
-          );
+          debugPrint('Pulizia file Storage non riuscita per $percorso: $e');
         }
       }
 

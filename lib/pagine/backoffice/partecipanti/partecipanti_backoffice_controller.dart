@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 
 import '../../../app/app_core.dart';
@@ -34,8 +33,7 @@ class PartecipantiBackofficeController extends ChangeNotifier {
   final Map<String, Map<String, dynamic>> riservati =
       <String, Map<String, dynamic>>{};
   final Map<String, String> ruoli = <String, String>{};
-  final List<Map<String, dynamic>> abilitazioni =
-      <Map<String, dynamic>>[];
+  final List<Map<String, dynamic>> abilitazioni = <Map<String, dynamic>>[];
   final List<Map<String, dynamic>> partecipazioniAnnuali =
       <Map<String, dynamic>>[];
   final List<Map<String, dynamic>> anni = <Map<String, dynamic>>[];
@@ -51,8 +49,7 @@ class PartecipantiBackofficeController extends ChangeNotifier {
 
   String? get annoAttivo {
     for (final anno in anni) {
-      if (anno['stato']?.toString() == 'attivo' ||
-          anno['corrente'] == true) {
+      if (anno['stato']?.toString() == 'attivo' || anno['corrente'] == true) {
         final codice = anno['codice']?.toString();
         if (codice != null && codice.isNotEmpty) return codice;
       }
@@ -70,8 +67,7 @@ class PartecipantiBackofficeController extends ChangeNotifier {
     return null;
   }
 
-  String? get annoGestioneInsegnamenti =>
-      annoPreparazione ?? annoAttivo;
+  String? get annoGestioneInsegnamenti => annoPreparazione ?? annoAttivo;
 
   /// Carica i dati necessari esclusivamente al backoffice Partecipanti.
   Future<void> carica() async {
@@ -81,27 +77,31 @@ class PartecipantiBackofficeController extends ChangeNotifier {
 
     try {
       final risultati = await Future.wait<List<Map<String, dynamic>>>([
-        db.tabella('anagrafica').elenco(
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('cognome'),
-            OrdineDb('nome'),
-          ],
-        ),
+        db
+            .tabella('anagrafica')
+            .elenco(
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('cognome'),
+                OrdineDb('nome'),
+              ],
+            ),
         db.tabella('anagrafica_riservata').elenco(),
-        db.tabella('abilitazioni_modifica').elenco(
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('richiesta_at', crescente: false),
-          ],
-        ),
+        db
+            .tabella('abilitazioni_modifica')
+            .elenco(
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('richiesta_at', crescente: false),
+              ],
+            ),
         db.tabella('partecipazioni_annuali').elenco(),
-        db.tabella('anni_accademici').elenco(
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('codice', crescente: false),
-          ],
-        ),
-        db.tabella('user_roles').elenco(
-          colonne: 'user_id, role',
-        ),
+        db
+            .tabella('anni_accademici')
+            .elenco(
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('codice', crescente: false),
+              ],
+            ),
+        db.tabella('user_roles').elenco(colonne: 'user_id, role'),
       ]);
 
       partecipanti
@@ -134,10 +134,8 @@ class PartecipantiBackofficeController extends ChangeNotifier {
       }
 
       final schema = await SchemaDatabase.carica(database: db);
-      ruoliDisponibili = schema
-              .tabella('user_roles')
-              ?.campo('role')
-              ?.valoriScelta ??
+      ruoliDisponibili =
+          schema.tabella('user_roles')?.campo('role')?.valoriScelta ??
           const <String>[];
     } catch (e) {
       errore = AppErrorMapper.converti(
@@ -152,10 +150,7 @@ class PartecipantiBackofficeController extends ChangeNotifier {
   }
 
   /// Restituisce la partecipazione annuale di un utente per l'anno indicato.
-  Map<String, dynamic>? partecipazioneAnnuale(
-    String userId,
-    String? anno,
-  ) {
+  Map<String, dynamic>? partecipazioneAnnuale(String userId, String? anno) {
     if (anno == null || anno.isEmpty) return null;
 
     for (final riga in partecipazioniAnnuali) {
@@ -167,22 +162,14 @@ class PartecipantiBackofficeController extends ChangeNotifier {
     return null;
   }
 
-  String? statoPartecipazione(
-    String userId, [
-    String? anno,
-  ]) =>
+  String? statoPartecipazione(String userId, [String? anno]) =>
       partecipazioneAnnuale(
         userId,
         anno ?? annoPreparazione ?? annoAttivo,
-      )?['stato']
-          ?.toString();
+      )?['stato']?.toString();
 
   /// Verifica una specifica abilitazione temporanea.
-  bool abilitazioneAttiva(
-    String userId,
-    String ambito,
-    String? anno,
-  ) {
+  bool abilitazioneAttiva(String userId, String ambito, String? anno) {
     if (anno == null || anno.isEmpty) return false;
 
     for (final riga in abilitazioni) {
@@ -196,8 +183,7 @@ class PartecipantiBackofficeController extends ChangeNotifier {
         return false;
       }
 
-      final scadenza =
-          DateTime.tryParse(riga['scade_at']?.toString() ?? '');
+      final scadenza = DateTime.tryParse(riga['scade_at']?.toString() ?? '');
       if (scadenza != null && !scadenza.isAfter(DateTime.now())) {
         return false;
       }
@@ -212,16 +198,8 @@ class PartecipantiBackofficeController extends ChangeNotifier {
     final anno = annoGestioneInsegnamenti;
     if (anno == null) return false;
 
-    return abilitazioneAttiva(
-          userId,
-          'insegnamento_creazione',
-          anno,
-        ) &&
-        abilitazioneAttiva(
-          userId,
-          'insegnamento_modifica',
-          anno,
-        );
+    return abilitazioneAttiva(userId, 'insegnamento_creazione', anno) &&
+        abilitazioneAttiva(userId, 'insegnamento_modifica', anno);
   }
 
   /// Salva l'anagrafica. La sincronizzazione email con Auth passa dalla
@@ -230,108 +208,97 @@ class PartecipantiBackofficeController extends ChangeNotifier {
     String userId,
     Map<String, dynamic> valori, {
     Map<String, dynamic>? originali,
-  }) =>
-      _esegui(
-        messaggio: 'Impossibile aggiornare l’anagrafica.',
-        azione: () async {
-          _verificaAmministratore();
+  }) => _esegui(
+    messaggio: 'Impossibile aggiornare l’anagrafica.',
+    azione: () async {
+      _verificaAmministratore();
 
-          final schema = await SchemaDatabase.carica(database: db);
-          final tabellaSchema = schema.tabella('anagrafica');
-          final patch = <String, dynamic>{};
+      final schema = await SchemaDatabase.carica(database: db);
+      final tabellaSchema = schema.tabella('anagrafica');
+      final patch = <String, dynamic>{};
 
-          for (final voce in valori.entries) {
-            if (voce.key == 'user_id') continue;
-            if (originali != null && originali[voce.key] == voce.value) {
-              continue;
-            }
+      for (final voce in valori.entries) {
+        if (voce.key == 'user_id') continue;
+        if (originali != null && originali[voce.key] == voce.value) {
+          continue;
+        }
 
-            final campo = tabellaSchema?.campo(voce.key);
-            if (campo != null &&
-                (campo.chiavePrimaria ||
-                    campo.identita ||
-                    campo.generato ||
-                    campo.solaLettura)) {
-              continue;
-            }
+        final campo = tabellaSchema?.campo(voce.key);
+        if (campo != null &&
+            (campo.chiavePrimaria ||
+                campo.identita ||
+                campo.generato ||
+                campo.solaLettura)) {
+          continue;
+        }
 
-            patch[voce.key] = voce.value;
-          }
+        patch[voce.key] = voce.value;
+      }
 
-          if (patch.isEmpty) return;
+      if (patch.isEmpty) return;
 
-          final emailNuova = patch['email_unipa']?.toString().trim();
-          final emailVecchia =
-              originali?['email_unipa']?.toString().trim();
+      final emailNuova = patch['email_unipa']?.toString().trim();
+      final emailVecchia = originali?['email_unipa']?.toString().trim();
 
-          if (emailNuova != null &&
-              emailNuova.isNotEmpty &&
-              emailNuova != emailVecchia) {
-            await db.invocaFunzione(
-              _funzioneAdmin,
-              corpo: <String, dynamic>{
-                'action': 'update_email',
-                'user_id': userId,
-                'email': emailNuova,
-              },
-            );
+      if (emailNuova != null &&
+          emailNuova.isNotEmpty &&
+          emailNuova != emailVecchia) {
+        await db.invocaFunzione(
+          _funzioneAdmin,
+          corpo: <String, dynamic>{
+            'action': 'update_email',
+            'user_id': userId,
+            'email': emailNuova,
+          },
+        );
 
-            // La Edge Function sincronizza gia' `email_unipa`.
-            patch.remove('email_unipa');
-          }
+        // La Edge Function sincronizza gia' `email_unipa`.
+        patch.remove('email_unipa');
+      }
 
-          if (patch.isNotEmpty) {
-            await db.tabella('anagrafica').aggiorna(
-              patch,
-              filtri: <FiltroDb>[
-                FiltroDb.uguale('user_id', userId),
-              ],
-              colonne: 'user_id',
-            );
-          }
-        },
-      );
+      if (patch.isNotEmpty) {
+        await db.rpc(
+          'app_partecipante_anagrafica',
+          parametri: <String, dynamic>{'p_user_id': userId, 'p_valori': patch},
+        );
+      }
+    },
+  );
 
   /// Crea Authentication + anagrafica + riservata + ruolo participant.
   Future<String?> creaPartecipante(
     Map<String, dynamic> valori,
     String password,
-  ) =>
-      _esegui(
-        messaggio: 'Impossibile creare il partecipante.',
-        azione: () async {
-          _verificaAmministratore();
+  ) => _esegui(
+    messaggio: 'Impossibile creare il partecipante.',
+    azione: () async {
+      _verificaAmministratore();
 
-          final email = valori['email_unipa']?.toString().trim() ?? '';
-          if (email.isEmpty) {
-            throw const AppException('Email obbligatoria.');
-          }
-          if (password.length < 8) {
-            throw const AppException(
-              'La password temporanea deve avere almeno 8 caratteri.',
-            );
-          }
+      final email = valori['email_unipa']?.toString().trim() ?? '';
+      if (email.isEmpty) {
+        throw const AppException('Email obbligatoria.');
+      }
+      if (password.length < 8) {
+        throw const AppException(
+          'La password temporanea deve avere almeno 8 caratteri.',
+        );
+      }
 
-          await db.invocaFunzione(
-            _funzioneAdmin,
-            corpo: <String, dynamic>{
-              'action': 'create_participant',
-              'email': email,
-              'password': password,
-              'anagrafica': valori,
-              'anagrafica_riservata': <String, dynamic>{
-                'attivo': true,
-              },
-            },
-          );
+      await db.invocaFunzione(
+        _funzioneAdmin,
+        corpo: <String, dynamic>{
+          'action': 'create_participant',
+          'email': email,
+          'password': password,
+          'anagrafica': valori,
+          'anagrafica_riservata': <String, dynamic>{'attivo': true},
         },
       );
+    },
+  );
 
   /// Aggiorna dati riservati e stato attivo.
-  Future<String?> salvaRiservati(
-    String userId,
-    Map<String, dynamic> valori,
-  ) =>
+  Future<String?> salvaRiservati(String userId, Map<String, dynamic> valori) =>
       _esegui(
         messaggio: 'Impossibile aggiornare i dati riservati.',
         azione: () async {
@@ -351,41 +318,34 @@ class PartecipantiBackofficeController extends ChangeNotifier {
             );
           }
 
-          await db.tabella('anagrafica_riservata').upsert(
-            <String, dynamic>{
-              'user_id': userId,
-              'attivo': attivo,
-              'note_storiche': valori['note_storiche'],
+          await db.rpc(
+            'app_partecipante_riservati',
+            parametri: <String, dynamic>{
+              'p_user_id': userId,
+              'p_attivo': attivo,
+              'p_note': valori['note_storiche'],
             },
-            onConflict: 'user_id',
-            colonne: 'user_id',
           );
         },
       );
 
-  Future<String?> cambiaRuolo(
-    String userId,
-    String ruolo,
-  ) =>
-      _esegui(
-        messaggio: 'Impossibile modificare il ruolo.',
-        azione: () async {
-          _verificaOwner();
+  Future<String?> cambiaRuolo(String userId, String ruolo) => _esegui(
+    messaggio: 'Impossibile modificare il ruolo.',
+    azione: () async {
+      _verificaOwner();
 
-          await db.tabella('user_roles').aggiorna(
-            <String, dynamic>{'role': ruolo},
-            filtri: <FiltroDb>[
-              FiltroDb.uguale('user_id', userId),
-            ],
-            colonne: 'user_id',
-          );
+      await db.invocaFunzione(
+        _funzioneAdmin,
+        corpo: <String, dynamic>{
+          'action': 'set_role',
+          'user_id': userId,
+          'role': ruolo,
         },
       );
+    },
+  );
 
-  Future<String?> reimpostaPassword(
-    String userId,
-    String nuovaPassword,
-  ) =>
+  Future<String?> reimpostaPassword(String userId, String nuovaPassword) =>
       _esegui(
         messaggio: 'Impossibile reimpostare la password.',
         azione: () async {
@@ -408,21 +368,20 @@ class PartecipantiBackofficeController extends ChangeNotifier {
         },
       );
 
-  Future<String?> eliminaPartecipante(String userId) =>
-      _esegui(
-        messaggio: 'Impossibile eliminare il partecipante.',
-        azione: () async {
-          _verificaOwner();
+  Future<String?> eliminaPartecipante(String userId) => _esegui(
+    messaggio: 'Impossibile eliminare il partecipante.',
+    azione: () async {
+      _verificaOwner();
 
-          await db.invocaFunzione(
-            _funzioneAdmin,
-            corpo: <String, dynamic>{
-              'action': 'delete_participant',
-              'user_id': userId,
-            },
-          );
+      await db.invocaFunzione(
+        _funzioneAdmin,
+        corpo: <String, dynamic>{
+          'action': 'delete_participant',
+          'user_id': userId,
         },
       );
+    },
+  );
 
   /// Importa un file CSV/XLS/XLSX tramite la Edge Function dedicata.
   Future<String?> importaFilePartecipanti({
@@ -465,24 +424,22 @@ class PartecipantiBackofficeController extends ChangeNotifier {
     required String userId,
     required String annoAccademico,
     required String stato,
-  }) =>
-      _esegui(
-        messaggio:
-            'Impossibile aggiornare la partecipazione annuale.',
-        azione: () async {
-          _verificaAmministratore();
+  }) => _esegui(
+    messaggio: 'Impossibile aggiornare la partecipazione annuale.',
+    azione: () async {
+      _verificaAmministratore();
 
-          await db.rpc(
-            'partecipazione_annuale_imposta',
-            parametri: <String, dynamic>{
-              'p_user_id': userId,
-              'p_anno_accademico': annoAccademico,
-              'p_stato': stato,
-              'p_note': null,
-            },
-          );
+      await db.rpc(
+        'partecipazione_annuale_imposta',
+        parametri: <String, dynamic>{
+          'p_user_id': userId,
+          'p_anno_accademico': annoAccademico,
+          'p_stato': stato,
+          'p_note': null,
         },
       );
+    },
+  );
 
   Future<String?> impostaGestioneInsegnamentiCorrente(
     String userId,
@@ -502,8 +459,7 @@ class PartecipantiBackofficeController extends ChangeNotifier {
     }
 
     return _esegui(
-      messaggio:
-          'Impossibile aggiornare la gestione degli insegnamenti.',
+      messaggio: 'Impossibile aggiornare la gestione degli insegnamenti.',
       azione: () async {
         _verificaAmministratore();
 
@@ -542,8 +498,7 @@ class PartecipantiBackofficeController extends ChangeNotifier {
     }
 
     final normalizzati = <String, bool>{
-      for (final ambito in _ambitiInsegnamento)
-        ambito: valori[ambito] == true,
+      for (final ambito in _ambitiInsegnamento) ambito: valori[ambito] == true,
     };
 
     if (normalizzati['insegnamento_non_richiesto'] == true) {
@@ -553,8 +508,7 @@ class PartecipantiBackofficeController extends ChangeNotifier {
     }
 
     return _esegui(
-      messaggio:
-          'Impossibile aggiornare le abilitazioni insegnamento.',
+      messaggio: 'Impossibile aggiornare le abilitazioni insegnamento.',
       azione: () async {
         _verificaAmministratore();
 
@@ -621,9 +575,7 @@ class PartecipantiBackofficeController extends ChangeNotifier {
 
   void _verificaOwner() {
     if (!soloOwner) {
-      throw const AppException(
-        'Questa operazione è riservata all’owner.',
-      );
+      throw const AppException('Questa operazione è riservata all’owner.');
     }
   }
 }

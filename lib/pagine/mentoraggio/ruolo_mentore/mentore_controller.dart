@@ -47,6 +47,27 @@ class MentoreController extends ChangeNotifier {
   Future<SchemaDatabase> caricaSchemaDatabase() =>
       SchemaDatabase.carica(database: db);
 
+  Future<Map<String, dynamic>> controlliMentoraggio(
+    String mentoraggioId,
+  ) async {
+    final raw = await db.rpc(
+      'app_mentoraggio_controlli',
+      parametri: {'p_mentoraggio_id': mentoraggioId},
+    );
+    return Map<String, dynamic>.from(raw as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> riepilogoQuestionari(
+    String mentoraggioId,
+  ) async {
+    final raw = await db.rpc(
+      'app_questionario_riepilogo',
+      parametri: {'p_mentoraggio_id': mentoraggioId},
+    );
+    if (raw is! List) return const [];
+    return raw.whereType<Map>().map(Map<String, dynamic>.from).toList();
+  }
+
   Future<void> salvaVisita({
     required String mentoraggioId,
     required DateTime data,

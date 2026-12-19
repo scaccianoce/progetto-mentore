@@ -10,10 +10,8 @@ import '../dati/repository.dart';
 /// non e' vincolato alla pagina Evento: il tipo di accesso e' espresso dal
 /// provider `interno` memorizzato nel database.
 class QuestionarioPrivatoController extends ChangeNotifier {
-  QuestionarioPrivatoController(
-    this.sessione, {
-    DatabaseRepository? database,
-  }) : db = database ?? DatabaseRepository();
+  QuestionarioPrivatoController(this.sessione, {DatabaseRepository? database})
+    : db = database ?? DatabaseRepository();
 
   final SessioneController sessione;
   final DatabaseRepository db;
@@ -34,20 +32,22 @@ class QuestionarioPrivatoController extends ChangeNotifier {
 
     try {
       final risultati = await Future.wait<List<Map<String, dynamic>>>([
-        db.tabella('questionari_template').elenco(
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('destinatario'),
-            OrdineDb('titolo'),
-          ],
-        ),
-        db.tabella('questionari').elenco(
-          filtri: const <FiltroDb>[
-            FiltroDb.uguale('provider', 'interno'),
-          ],
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('created_at', crescente: false),
-          ],
-        ),
+        db
+            .tabella('questionari_template')
+            .elenco(
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('destinatario'),
+                OrdineDb('titolo'),
+              ],
+            ),
+        db
+            .tabella('questionari')
+            .elenco(
+              filtri: const <FiltroDb>[FiltroDb.uguale('provider', 'interno')],
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('created_at', crescente: false),
+              ],
+            ),
       ]);
 
       template
@@ -92,57 +92,48 @@ class QuestionarioPrivatoController extends ChangeNotifier {
     required String eventoId,
     required String templateId,
     required String titolo,
-  }) =>
-      _esegui(() async {
-        if (!puoGestire) {
-          throw const AppException('Operazione non autorizzata.');
-        }
+  }) => _esegui(() async {
+    if (!puoGestire) {
+      throw const AppException('Operazione non autorizzata.');
+    }
 
-        await db.tabella('questionari').inserisci(
-          <String, dynamic>{
-            'template_id': templateId,
-            'titolo': titolo.trim(),
-            'provider': 'interno',
-            'evento_id': eventoId,
-            'aperto': true,
-            'created_by': db.userIdCorrente,
-          },
-          colonne: 'id',
-        );
-      });
+    await db.rpc(
+      'app_questionario_crea_evento',
+      parametri: {
+        'p_evento_id': eventoId,
+        'p_template_id': templateId,
+        'p_titolo': titolo.trim(),
+      },
+    );
+  });
 
   /// Carica questionario e domande per la compilazione privata.
   Future<Map<String, dynamic>?> caricaPerEvento(String eventoId) async {
-    final questionario = await db.tabella('questionari').singolo(
-      filtri: <FiltroDb>[
-        const FiltroDb.uguale('provider', 'interno'),
-        FiltroDb.uguale('evento_id', eventoId),
-        const FiltroDb.uguale('aperto', true),
-      ],
-    );
+    final questionario = await db
+        .tabella('questionari')
+        .singolo(
+          filtri: <FiltroDb>[
+            const FiltroDb.uguale('provider', 'interno'),
+            FiltroDb.uguale('evento_id', eventoId),
+            const FiltroDb.uguale('aperto', true),
+          ],
+        );
 
     if (questionario == null) return null;
 
     final templateId = questionario['template_id']?.toString();
     if (templateId == null || templateId.isEmpty) {
-      throw const AppException(
-        'Template del questionario non disponibile.',
-      );
+      throw const AppException('Template del questionario non disponibile.');
     }
 
-    final domande = await db.tabella('questionari_domande').elenco(
-      filtri: <FiltroDb>[
-        FiltroDb.uguale('template_id', templateId),
-      ],
-      ordinamenti: const <OrdineDb>[
-        OrdineDb('ordine'),
-      ],
-    );
+    final domande = await db
+        .tabella('questionari_domande')
+        .elenco(
+          filtri: <FiltroDb>[FiltroDb.uguale('template_id', templateId)],
+          ordinamenti: const <OrdineDb>[OrdineDb('ordine')],
+        );
 
-    return <String, dynamic>{
-      'questionario': questionario,
-      'domande': domande,
-    };
+    return <String, dynamic>{'questionario': questionario, 'domande': domande};
   }
 
   /// Invia le risposte dell'utente autenticato.
@@ -156,29 +147,29 @@ class QuestionarioPrivatoController extends ChangeNotifier {
         throw const AppException('Sessione non valida.');
       }
 
-      final esistente = await db.tabella('questionari_compilazioni').singolo(
-        colonne: 'id',
-        filtri: <FiltroDb>[
-          FiltroDb.uguale('questionario_id', questionarioId),
-          FiltroDb.uguale('user_id', userId),
-        ],
-      );
+      final esistente = await db
+          .tabella('questionari_compilazioni')
+          .singolo(
+            colonne: 'id',
+            filtri: <FiltroDb>[
+              FiltroDb.uguale('questionario_id', questionarioId),
+              FiltroDb.uguale('user_id', userId),
+            ],
+          );
 
       if (esistente != null) {
-        throw const AppException(
-          'Hai già compilato questo questionario.',
-        );
+        throw const AppException('Hai già compilato questo questionario.');
       }
 
-      final compilazione = await db.tabella('questionari_compilazioni').inserisci(
-        <String, dynamic>{
-          'questionario_id': questionarioId,
-          'user_id': userId,
-        },
-        colonne: 'id',
-      );
-
-      final compilazioneId = compilazione['id']?.toString() ?? '';
+      final compilazioneId =
+          (await db.rpc(
+            'app_questionario_invia',
+            parametri: {
+              'p_questionario_id': questionarioId,
+              'p_risposte': risposte,
+            },
+          ))?.toString() ??
+          '';
       if (compilazioneId.isEmpty) {
         throw const AppException(
           'Identificativo della compilazione non disponibile.',
@@ -186,25 +177,8 @@ class QuestionarioPrivatoController extends ChangeNotifier {
       }
 
       try {
-        final righe = <Map<String, dynamic>>[
-          for (final risposta in risposte.entries)
-            <String, dynamic>{
-              'compilazione_id': compilazioneId,
-              'domanda_id': risposta.key,
-              'valore': risposta.value,
-            },
-        ];
-
-        await db.tabella('questionari_risposte').inserisciMolti(
-              righe,
-              colonne: 'id',
-            );
+        // Le risposte sono state salvate atomicamente dalla RPC.
       } catch (_) {
-        await db.tabella('questionari_compilazioni').elimina(
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('id', compilazioneId),
-          ],
-        );
         rethrow;
       }
 
@@ -225,8 +199,7 @@ class QuestionarioPrivatoController extends ChangeNotifier {
     } catch (e) {
       return AppErrorMapper.converti(
         e,
-        messaggioGenerico:
-            'Operazione sul questionario privato non riuscita.',
+        messaggioGenerico: 'Operazione sul questionario privato non riuscita.',
       ).messaggio;
     }
   }

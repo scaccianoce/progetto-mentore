@@ -10,10 +10,8 @@ import '../../ui/dinamico_schema.dart';
 /// Coordina il processo dati della pagina e indica esplicitamente le tabelle
 /// utilizzate. Non esiste un repository specifico House of Mentore.
 class HouseOfMentoreController extends ChangeNotifier {
-  HouseOfMentoreController(
-    this.sessione, {
-    DatabaseRepository? database,
-  }) : db = database ?? DatabaseRepository();
+  HouseOfMentoreController(this.sessione, {DatabaseRepository? database})
+    : db = database ?? DatabaseRepository();
 
   final SessioneController sessione;
   final DatabaseRepository db;
@@ -51,8 +49,7 @@ class HouseOfMentoreController extends ChangeNotifier {
   List<Map<String, dynamic>> opzioni(String eventoId) =>
       opzioniPerEvento[eventoId] ?? const <Map<String, dynamic>>[];
 
-  Map<String, dynamic>? iscrizione(String eventoId) =>
-      iscrizioni[eventoId];
+  Map<String, dynamic>? iscrizione(String eventoId) => iscrizioni[eventoId];
 
   List<Map<String, dynamic>> iscritti(String eventoId) =>
       iscrittiPerEvento[eventoId] ?? const <Map<String, dynamic>>[];
@@ -94,31 +91,37 @@ class HouseOfMentoreController extends ChangeNotifier {
       }
 
       final risultati = await Future.wait<List<Map<String, dynamic>>>([
-        db.tabella('house_of_mentore').elenco(
-          filtri: <FiltroDb>[
-            if (!puoGestire) const FiltroDb.uguale('attiva', true),
-          ],
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('data_evento', crescente: false),
-          ],
-        ),
-        db.tabella('house_of_mentore_opzioni').elenco(
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('evento_id'),
-            OrdineDb('ordine_visualizzazione'),
-          ],
-        ),
-        db.tabella('partecipazioni_house_of_mentore').elenco(
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('partecipante_id', userId),
-          ],
-        ),
-        db.tabella('anni_accademici').elenco(
-          colonne: 'codice',
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('codice', crescente: false),
-          ],
-        ),
+        db
+            .tabella('house_of_mentore')
+            .elenco(
+              filtri: <FiltroDb>[
+                if (!puoGestire) const FiltroDb.uguale('attiva', true),
+              ],
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('data_evento', crescente: false),
+              ],
+            ),
+        db
+            .tabella('house_of_mentore_opzioni')
+            .elenco(
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('evento_id'),
+                OrdineDb('ordine_visualizzazione'),
+              ],
+            ),
+        db
+            .tabella('partecipazioni_house_of_mentore')
+            .elenco(
+              filtri: <FiltroDb>[FiltroDb.uguale('partecipante_id', userId)],
+            ),
+        db
+            .tabella('anni_accademici')
+            .elenco(
+              colonne: 'codice',
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('codice', crescente: false),
+              ],
+            ),
       ]);
 
       eventi
@@ -157,13 +160,15 @@ class HouseOfMentoreController extends ChangeNotifier {
       if (puoGestire) {
         final gestione = await Future.wait<List<Map<String, dynamic>>>([
           db.tabella('partecipazioni_house_of_mentore').elenco(),
-          db.tabella('anagrafica').elenco(
-            colonne: 'user_id, nome, cognome',
-            ordinamenti: const <OrdineDb>[
-              OrdineDb('cognome'),
-              OrdineDb('nome'),
-            ],
-          ),
+          db
+              .tabella('anagrafica')
+              .elenco(
+                colonne: 'user_id, nome, cognome',
+                ordinamenti: const <OrdineDb>[
+                  OrdineDb('cognome'),
+                  OrdineDb('nome'),
+                ],
+              ),
         ]);
 
         for (final riga in gestione[0]) {
@@ -208,162 +213,115 @@ class HouseOfMentoreController extends ChangeNotifier {
     required String eventoId,
     required String partecipanteId,
     required bool presente,
-  }) =>
-      _esegui(
-        richiedeGestore: true,
-        messaggio: 'Impossibile aggiornare la presenza.',
-        azione: () => db.tabella('partecipazioni_house_of_mentore').aggiorna(
-          <String, dynamic>{'presente': presente},
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('evento_id', eventoId),
-            FiltroDb.uguale('partecipante_id', partecipanteId),
-          ],
-          colonne: 'evento_id',
-        ),
-      );
+  }) => _esegui(
+    richiedeGestore: true,
+    messaggio: 'Impossibile aggiornare la presenza.',
+    azione: () => db.rpc(
+      'app_house_presenza',
+      parametri: {
+        'p_evento_id': eventoId,
+        'p_partecipante_id': partecipanteId,
+        'p_presente': presente,
+      },
+    ),
+  );
 
   Future<String?> salvaEvento({
     String? id,
     required Map<String, dynamic> dati,
-  }) =>
-      _esegui(
-        richiedeGestore: true,
-        messaggio: 'Impossibile salvare House of Mentore.',
-        azione: () async {
-          final tabella = db.tabella('house_of_mentore');
+  }) => _esegui(
+    richiedeGestore: true,
+    messaggio: 'Impossibile salvare House of Mentore.',
+    azione: () async {
+      if (id == null) {
+        await db.rpc('app_house_crea', parametri: {'p_valori': dati});
+      } else {
+        await db.rpc(
+          'app_house_modifica',
+          parametri: {'p_id': id, 'p_valori': dati},
+        );
+      }
+    },
+  );
 
-          if (id == null) {
-            await tabella.inserisci(dati, colonne: 'id');
-          } else {
-            await tabella.aggiorna(
-              dati,
-              filtri: <FiltroDb>[
-                FiltroDb.uguale('id', id),
-              ],
-              colonne: 'id',
-            );
-          }
-        },
-      );
-
-  Future<String?> eliminaEvento(String id) =>
-      _esegui(
-        richiedeGestore: true,
-        messaggio: 'Impossibile eliminare House of Mentore.',
-        azione: () async {
-          await db.tabella('house_of_mentore').elimina(
-            filtri: <FiltroDb>[
-              FiltroDb.uguale('id', id),
-            ],
-          );
-          eventoSelezionatoId = null;
-        },
-      );
+  Future<String?> eliminaEvento(String id) => _esegui(
+    richiedeGestore: true,
+    messaggio: 'Impossibile eliminare House of Mentore.',
+    azione: () async {
+      await db.rpc('app_house_elimina', parametri: {'p_id': id});
+      eventoSelezionatoId = null;
+    },
+  );
 
   Future<String?> salvaOpzione({
     String? id,
     required String eventoId,
     required String descrizione,
     required int ordine,
-  }) =>
-      _esegui(
-        richiedeGestore: true,
-        messaggio: 'Impossibile salvare l’alternativa.',
-        azione: () async {
-          final dati = <String, dynamic>{
-            'evento_id': eventoId,
-            'descrizione': descrizione.trim(),
-            'ordine_visualizzazione': ordine,
-          };
-
-          final tabella = db.tabella('house_of_mentore_opzioni');
-
-          if (id == null) {
-            await tabella.inserisci(dati, colonne: 'id');
-          } else {
-            await tabella.aggiorna(
-              dati,
-              filtri: <FiltroDb>[
-                FiltroDb.uguale('id', id),
-              ],
-              colonne: 'id',
-            );
-          }
+  }) => _esegui(
+    richiedeGestore: true,
+    messaggio: 'Impossibile salvare l’alternativa.',
+    azione: () async {
+      await db.rpc(
+        'app_house_opzione_salva',
+        parametri: {
+          'p_id': id,
+          'p_evento_id': eventoId,
+          'p_descrizione': descrizione.trim(),
+          'p_ordine': ordine,
         },
       );
+    },
+  );
 
-  Future<String?> eliminaOpzione(String id) =>
-      _esegui(
-        richiedeGestore: true,
-        messaggio:
-            'Impossibile eliminare l’alternativa. '
-            'Potrebbe essere già stata scelta.',
-        azione: () => db.tabella('house_of_mentore_opzioni').elimina(
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('id', id),
-          ],
-        ),
-      );
+  Future<String?> eliminaOpzione(String id) => _esegui(
+    richiedeGestore: true,
+    messaggio:
+        'Impossibile eliminare l’alternativa. '
+        'Potrebbe essere già stata scelta.',
+    azione: () => db.rpc('app_house_opzione_elimina', parametri: {'p_id': id}),
+  );
 
   Future<String?> scegliOpzione({
     required String eventoId,
     required String opzioneId,
-  }) =>
-      _esegui(
-        messaggio: 'Impossibile registrare la scelta.',
-        azione: () async {
-          final userId = db.userIdCorrente;
-          if (userId == null) {
-            throw const AppException('Sessione non valida.');
-          }
+  }) => _esegui(
+    messaggio: 'Impossibile registrare la scelta.',
+    azione: () async {
+      final userId = db.userIdCorrente;
+      if (userId == null) {
+        throw const AppException('Sessione non valida.');
+      }
 
-          final tabella = db.tabella('partecipazioni_house_of_mentore');
-          final esistente = await tabella.singolo(
-            colonne: 'evento_id',
-            filtri: <FiltroDb>[
-              FiltroDb.uguale('evento_id', eventoId),
-              FiltroDb.uguale('partecipante_id', userId),
-            ],
-          );
-
-          final valori = <String, dynamic>{
-            'evento_id': eventoId,
-            'partecipante_id': userId,
-            'opzione_id': opzioneId,
-          };
-
-          if (esistente == null) {
-            await tabella.inserisci(valori, colonne: 'evento_id');
-          } else {
-            await tabella.aggiorna(
-              <String, dynamic>{'opzione_id': opzioneId},
-              filtri: <FiltroDb>[
-                FiltroDb.uguale('evento_id', eventoId),
-                FiltroDb.uguale('partecipante_id', userId),
-              ],
-              colonne: 'evento_id',
-            );
-          }
+      await db.rpc(
+        'app_house_iscrizione',
+        parametri: {
+          'p_evento_id': eventoId,
+          'p_opzione_id': opzioneId,
+          'p_iscritto': true,
         },
       );
+    },
+  );
 
-  Future<String?> cancellaIscrizione(String eventoId) =>
-      _esegui(
-        messaggio: 'Impossibile cancellare l’iscrizione.',
-        azione: () async {
-          final userId = db.userIdCorrente;
-          if (userId == null) {
-            throw const AppException('Sessione non valida.');
-          }
+  Future<String?> cancellaIscrizione(String eventoId) => _esegui(
+    messaggio: 'Impossibile cancellare l’iscrizione.',
+    azione: () async {
+      final userId = db.userIdCorrente;
+      if (userId == null) {
+        throw const AppException('Sessione non valida.');
+      }
 
-          await db.tabella('partecipazioni_house_of_mentore').elimina(
-            filtri: <FiltroDb>[
-              FiltroDb.uguale('evento_id', eventoId),
-              FiltroDb.uguale('partecipante_id', userId),
-            ],
-          );
+      await db.rpc(
+        'app_house_iscrizione',
+        parametri: {
+          'p_evento_id': eventoId,
+          'p_opzione_id': null,
+          'p_iscritto': false,
         },
       );
+    },
+  );
 
   Future<String?> _esegui({
     required Future<void> Function() azione,
@@ -382,10 +340,7 @@ class HouseOfMentoreController extends ChangeNotifier {
       await carica();
       return null;
     } catch (e) {
-      return AppErrorMapper.converti(
-        e,
-        messaggioGenerico: messaggio,
-      ).messaggio;
+      return AppErrorMapper.converti(e, messaggioGenerico: messaggio).messaggio;
     } finally {
       salvataggio = false;
       notifyListeners();

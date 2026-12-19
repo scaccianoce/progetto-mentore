@@ -14,8 +14,8 @@ class QuestionarioPubblicoController extends ChangeNotifier {
     this.sessione, {
     DatabaseRepository? database,
     DatabaseRepository? databasePubblico,
-  })  : db = database ?? DatabaseRepository(),
-        dbPubblico = databasePubblico ?? DatabaseRepository.pubblico();
+  }) : db = database ?? DatabaseRepository(),
+       dbPubblico = databasePubblico ?? DatabaseRepository.pubblico();
 
   final SessioneController sessione;
   final DatabaseRepository db;
@@ -38,26 +38,30 @@ class QuestionarioPubblicoController extends ChangeNotifier {
 
     try {
       final risultati = await Future.wait<List<Map<String, dynamic>>>([
-        db.tabella('questionari_template').elenco(
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('destinatario'),
-            OrdineDb('titolo'),
-          ],
-        ),
-        db.tabella('questionari_domande').elenco(
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('template_id'),
-            OrdineDb('ordine'),
-          ],
-        ),
-        db.tabella('questionari').elenco(
-          filtri: const <FiltroDb>[
-            FiltroDb.uguale('provider', 'pubblico'),
-          ],
-          ordinamenti: const <OrdineDb>[
-            OrdineDb('created_at', crescente: false),
-          ],
-        ),
+        db
+            .tabella('questionari_template')
+            .elenco(
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('destinatario'),
+                OrdineDb('titolo'),
+              ],
+            ),
+        db
+            .tabella('questionari_domande')
+            .elenco(
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('template_id'),
+                OrdineDb('ordine'),
+              ],
+            ),
+        db
+            .tabella('questionari')
+            .elenco(
+              filtri: const <FiltroDb>[FiltroDb.uguale('provider', 'pubblico')],
+              ordinamenti: const <OrdineDb>[
+                OrdineDb('created_at', crescente: false),
+              ],
+            ),
       ]);
 
       template
@@ -110,13 +114,14 @@ class QuestionarioPubblicoController extends ChangeNotifier {
     required String mentoraggioId,
     required String templateId,
     required String titolo,
-  }) =>
-      _esegui(() async {
-        if (!puoGestire) {
-          throw const AppException('Operazione non autorizzata.');
-        }
+  }) => _esegui(() async {
+    if (!puoGestire) {
+      throw const AppException('Operazione non autorizzata.');
+    }
 
-        final esistente = await db.tabella('questionari').singolo(
+    final esistente = await db
+        .tabella('questionari')
+        .singolo(
           colonne: 'id',
           filtri: <FiltroDb>[
             const FiltroDb.uguale('provider', 'pubblico'),
@@ -124,39 +129,39 @@ class QuestionarioPubblicoController extends ChangeNotifier {
           ],
         );
 
-        if (esistente != null) {
-          throw const AppException(
-            'Il questionario per questo mentoraggio è già stato generato.',
-          );
-        }
+    if (esistente != null) {
+      throw const AppException(
+        'Il questionario per questo mentoraggio è già stato generato.',
+      );
+    }
 
-        final creato = await db.tabella('questionari').inserisci(
-          <String, dynamic>{
-            'template_id': templateId,
-            'titolo': titolo.trim(),
-            'provider': 'pubblico',
-            'mentoraggio_id': mentoraggioId,
-            'aperto': true,
-            'created_by': db.userIdCorrente,
-          },
-          colonne: 'id, token_pubblico',
-        );
+    final risposta = await db.rpc(
+      'app_questionario_pubblico_crea',
+      parametri: {
+        'p_mentoraggio_id': mentoraggioId,
+        'p_template_id': templateId,
+        'p_titolo': titolo.trim(),
+      },
+    );
+    final creato = (risposta is List && risposta.isNotEmpty)
+        ? Map<String, dynamic>.from(risposta.first as Map)
+        : <String, dynamic>{};
 
-        final token = creato['token_pubblico']?.toString().trim();
-        if (token == null || token.isEmpty) {
-          throw const AppException(
-            'Token pubblico del questionario non restituito.',
-          );
-        }
+    final token = creato['token_pubblico']?.toString().trim();
+    if (token == null || token.isEmpty) {
+      throw const AppException(
+        'Token pubblico del questionario non restituito.',
+      );
+    }
 
-        await db.rpc(
-          'questionario_mentoraggio_link_imposta',
-          parametri: <String, dynamic>{
-            'p_mentoraggio_id': mentoraggioId,
-            'p_url': _urlDaToken(token),
-          },
-        );
-      });
+    await db.rpc(
+      'questionario_mentoraggio_link_imposta',
+      parametri: <String, dynamic>{
+        'p_mentoraggio_id': mentoraggioId,
+        'p_url': _urlDaToken(token),
+      },
+    );
+  });
 
   /// Costruisce l'URL pubblico a partire dal token restituito dal database.
   String? urlQuestionario(Map<String, dynamic> questionario) {
@@ -166,75 +171,67 @@ class QuestionarioPubblicoController extends ChangeNotifier {
 
   /// Conta le compilazioni associate a un questionario.
   Future<int> contaCompilazioni(String questionarioId) async {
-    final righe = await db.tabella('questionari_compilazioni').elenco(
-      colonne: 'id',
-      filtri: <FiltroDb>[
-        FiltroDb.uguale('questionario_id', questionarioId),
-      ],
-    );
+    final righe = await db
+        .tabella('questionari_compilazioni')
+        .elenco(
+          colonne: 'id',
+          filtri: <FiltroDb>[
+            FiltroDb.uguale('questionario_id', questionarioId),
+          ],
+        );
     return righe.length;
   }
 
   /// Elimina un questionario pubblico privo di compilazioni.
-  Future<String?> elimina(String questionarioId) =>
-      _esegui(() async {
-        if (!puoGestire) {
-          throw const AppException('Operazione non autorizzata.');
-        }
+  Future<String?> elimina(String questionarioId) => _esegui(() async {
+    if (!puoGestire) {
+      throw const AppException('Operazione non autorizzata.');
+    }
 
-        if (await contaCompilazioni(questionarioId) > 0) {
-          throw const AppException(
-            'Il questionario non può essere cancellato perché '
-            'sono già presenti risposte.',
-          );
-        }
+    if (await contaCompilazioni(questionarioId) > 0) {
+      throw const AppException(
+        'Il questionario non può essere cancellato perché '
+        'sono già presenti risposte.',
+      );
+    }
 
-        final questionario = await db.tabella('questionari').singolo(
+    final questionario = await db
+        .tabella('questionari')
+        .singolo(
           colonne: 'mentoraggio_id',
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('id', questionarioId),
-          ],
+          filtri: <FiltroDb>[FiltroDb.uguale('id', questionarioId)],
         );
 
-        final mentoraggioId = questionario?['mentoraggio_id']?.toString();
+    final mentoraggioId = questionario?['mentoraggio_id']?.toString();
 
-        await db.tabella('questionari').elimina(
-          filtri: <FiltroDb>[
-            FiltroDb.uguale('id', questionarioId),
-          ],
-        );
+    await db.rpc(
+      'app_questionario_pubblico_elimina',
+      parametri: {'p_id': questionarioId},
+    );
 
-        if (mentoraggioId != null && mentoraggioId.isNotEmpty) {
-          await db.rpc(
-            'questionario_mentoraggio_link_imposta',
-            parametri: <String, dynamic>{
-              'p_mentoraggio_id': mentoraggioId,
-              'p_url': '',
-            },
-          );
-        }
-      });
+    if (mentoraggioId != null && mentoraggioId.isNotEmpty) {
+      await db.rpc(
+        'questionario_mentoraggio_link_imposta',
+        parametri: <String, dynamic>{
+          'p_mentoraggio_id': mentoraggioId,
+          'p_url': '',
+        },
+      );
+    }
+  });
 
   /// Carica un questionario pubblico tramite token, senza sessione utente.
   Future<Map<String, dynamic>?> caricaDaToken(String token) =>
       dbPubblico.rpcMappa(
         'questionario_pubblico_carica',
-        parametri: <String, dynamic>{
-          'p_token': token,
-        },
+        parametri: <String, dynamic>{'p_token': token},
       );
 
   /// Invia le risposte di un questionario pubblico tramite token.
-  Future<void> inviaDaToken(
-    String token,
-    Map<String, dynamic> risposte,
-  ) =>
+  Future<void> inviaDaToken(String token, Map<String, dynamic> risposte) =>
       dbPubblico.rpc(
         'questionario_pubblico_invia',
-        parametri: <String, dynamic>{
-          'p_token': token,
-          'p_risposte': risposte,
-        },
+        parametri: <String, dynamic>{'p_token': token, 'p_risposte': risposte},
       );
 
   String _urlDaToken(String token) {
@@ -253,8 +250,7 @@ class QuestionarioPubblicoController extends ChangeNotifier {
     } catch (e) {
       return AppErrorMapper.converti(
         e,
-        messaggioGenerico:
-            'Operazione sul questionario pubblico non riuscita.',
+        messaggioGenerico: 'Operazione sul questionario pubblico non riuscita.',
       ).messaggio;
     }
   }

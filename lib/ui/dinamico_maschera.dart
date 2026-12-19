@@ -1,11 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_quill/flutter_quill.dart';
 
 import '../supporto/utilita.dart';
 
 import '../dati/repository.dart';
 import 'dinamico_schema.dart';
+import 'editor_quill_wysiwyg.dart';
 
 
 /// Apre l'editor dinamico condiviso usato per la modifica dei record.
@@ -112,6 +114,18 @@ class _MascheraDinamicaState extends State<MascheraDinamica> {
           ? '${campo.etichetta} *'
           : campo.etichetta;
 
+  Object? _valoreQuill(CampoDatabase campo) {
+    final valore = _valori[campo.nome];
+    if (valore is Map && valore['ops'] is List) return valore;
+    if (valore is String && valore.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(valore);
+        if (decoded is Map && decoded['ops'] is List) return decoded;
+      } catch (_) {}
+    }
+    return valore;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -200,12 +214,13 @@ class _MascheraDinamicaState extends State<MascheraDinamica> {
     TipoCampoDinamico.scelta => _menuScelta(campo),
     TipoCampoDinamico.relazione => _menuRelazione(campo),
     TipoCampoDinamico.testoFormattato => _modificabile(campo)
-        ? EditorTestoFormattato(
-            controller: _controller[campo.nome]!,
+        ? EditorQuillWysiwyg(
+            valoreIniziale: _valoreQuill(campo),
             etichetta: _etichettaCampo(campo),
-            minLines: 5,
-            maxLines: 10,
-            validator: (value) => _validaTesto(campo, value),
+            mostraToolbar: true,
+            onSalva: (delta) async {
+              _controller[campo.nome]!.text = delta;
+            },
           )
         : TextFormField(
             controller: _controller[campo.nome],
@@ -527,6 +542,12 @@ String _testoIniziale(CampoDatabase campo, Object? valore) {
 
 Object? _convertiTesto(CampoDatabase campo, String testo) {
   if (testo.isEmpty) return null;
+  if (campo.tipo == TipoCampoDinamico.testoFormattato) {
+    try {
+      final decoded = jsonDecode(testo);
+      if (decoded is Map && decoded['ops'] is List) return decoded;
+    } catch (_) {}
+  }
   return switch (campo.tipo) {
     TipoCampoDinamico.numeroIntero => int.parse(testo),
     TipoCampoDinamico.numeroDecimale => double.parse(
@@ -657,6 +678,33 @@ class EditorTestoFormattato extends StatelessWidget {
             border: const OutlineInputBorder(),
           ),
         ),
+        const SizedBox(height: 12),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, _) => DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    'Anteprima',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  TestoHtmlMinimo(testo: value.text),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -692,13 +740,67 @@ class EditorTestoFormattato extends StatelessWidget {
 }
 
 /// Componente `TestoHtmlMinimo`: incapsula responsabilità specifiche del relativo modulo.
-class TestoHtmlMinimo extends StatelessWidget {
+class TestoHtmlMinimo extends StatefulWidget {
   const TestoHtmlMinimo({super.key, required this.testo});
 
   final String testo;
 
   @override
+  State<TestoHtmlMinimo> createState() => _TestoHtmlMinimoState();
+}
+
+class _TestoHtmlMinimoState extends State<TestoHtmlMinimo> {
+  QuillController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _caricaDelta();
+  }
+
+  @override
+  void didUpdateWidget(covariant TestoHtmlMinimo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.testo != widget.testo) _caricaDelta();
+  }
+
+  void _caricaDelta() {
+    _controller?.dispose();
+    _controller = null;
+    try {
+      final decoded = jsonDecode(widget.testo);
+      if (decoded is Map<String, dynamic> && decoded['ops'] is List) {
+        _controller = QuillController(
+          document: Document.fromJson(decoded['ops'] as List<dynamic>),
+          selection: const TextSelection.collapsed(offset: 0),
+        );
+        _controller!.readOnly = true;
+      }
+    } catch (_) {
+      // I vecchi contenuti non JSON usano il renderer HTML legacy.
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_controller != null) {
+      return QuillEditor.basic(
+        controller: _controller!,
+        config: const QuillEditorConfig(
+          scrollable: false,
+          padding: EdgeInsets.zero,
+          autoFocus: false,
+        ),
+      );
+    }
+
+    final testo = widget.testo;
     if (testo.trim().isEmpty) {
       return const Text('Nessun testo.');
     }

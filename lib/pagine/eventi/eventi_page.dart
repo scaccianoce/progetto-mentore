@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 
 import '../../ui/dinamico_schema.dart';
 import '../../ui/dinamico_maschera.dart';
+import '../../ui/quill_delta_util.dart';
 import '../../app/app_session_controller.dart';
 import '../../ui/questionario_interno_dialog.dart';
 import '../../supporto/questionario_risultati_controller.dart';
@@ -276,8 +277,7 @@ class _EventiPageState extends State<EventiPage> {
   );
 
   String _anteprima(Object? valore) {
-    final testo = (valore?.toString() ?? '')
-        .replaceAll(RegExp(r'<[^>]*>'), ' ')
+    final testo = testoDaDelta(valore)
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     if (testo.isEmpty) return 'Apri l’evento per visualizzare i dettagli.';

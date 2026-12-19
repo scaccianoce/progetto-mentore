@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../ui/dinamico_schema.dart';
 import '../../ui/dinamico_maschera.dart';
+import '../../ui/quill_delta_util.dart';
 import '../../app/app_session_controller.dart';
 import '../../supporto/utilita.dart';
 import 'house_of_mentore_controller.dart';
@@ -254,8 +255,7 @@ class _HouseOfMentorePageState extends State<HouseOfMentorePage> {
   );
 
   String _anteprima(Object? valore) {
-    final testo = (valore?.toString() ?? '')
-        .replaceAll(RegExp(r'<[^>]*>'), ' ')
+    final testo = testoDaDelta(valore)
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     if (testo.isEmpty) return 'Apri l’iniziativa per visualizzare i dettagli.';

@@ -989,6 +989,7 @@ class _MessaggioManualeDialogState extends State<_MessaggioManualeDialog> {
     });
     try {
       final payload = <String, dynamic>{
+        'anno_accademico': _annoPreparazione ?? '',
         'titolo': titolo,
         'messaggio': messaggio,
         'destinatari': _destinatari,
