@@ -741,7 +741,7 @@ class EditorTestoFormattato extends StatelessWidget {
 class TestoHtmlMinimo extends StatefulWidget {
   const TestoHtmlMinimo({super.key, required this.testo});
 
-  final String testo;
+  final Object? testo;
 
   @override
   State<TestoHtmlMinimo> createState() => _TestoHtmlMinimoState();
@@ -766,7 +766,9 @@ class _TestoHtmlMinimoState extends State<TestoHtmlMinimo> {
     _controller?.dispose();
     _controller = null;
     try {
-      final decoded = jsonDecode(widget.testo);
+      final decoded = widget.testo is Map
+          ? widget.testo
+          : jsonDecode(widget.testo?.toString() ?? '');
       if (decoded is Map<String, dynamic> && decoded['ops'] is List) {
         _controller = QuillController(
           document: Document.fromJson(decoded['ops'] as List<dynamic>),
@@ -798,7 +800,7 @@ class _TestoHtmlMinimoState extends State<TestoHtmlMinimo> {
       );
     }
 
-    final testo = widget.testo;
+    final testo = widget.testo?.toString() ?? '';
     if (testo.trim().isEmpty) {
       return const Text('Nessun testo.');
     }
