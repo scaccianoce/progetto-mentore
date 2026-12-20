@@ -52,13 +52,13 @@ class _EditorQuillWysiwygState extends State<EditorQuillWysiwyg> {
 
   @override
   Widget build(BuildContext context) {
-    final editor = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: widget.minHeight),
+    final editor = SizedBox(
+      height: widget.minHeight,
       child: QuillEditor.basic(
         controller: _controller,
-        config: QuillEditorConfig(
+        config: const QuillEditorConfig(
+          scrollable: true,
           padding: const EdgeInsets.all(12),
-          placeholder: widget.etichetta,
         ),
       ),
     );
@@ -75,22 +75,28 @@ class _EditorQuillWysiwygState extends State<EditorQuillWysiwyg> {
             ),
           ),
         if (widget.mostraToolbar && !widget.solaLettura)
-          QuillSimpleToolbar(
-            controller: _controller,
-            config: const QuillSimpleToolbarConfig(
-              multiRowsDisplay: true,
-              showFontFamily: false,
-              showColorButton: false,
-              showBackgroundColorButton: false,
-              showAlignmentButtons: false,
-              showHeaderStyle: false,
-              showListNumbers: true,
-              showListBullets: true,
-              showQuote: false,
-              showCodeBlock: false,
-              showLink: false,
-              showUndo: true,
-              showRedo: true,
+          SizedBox(
+            height: 52,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: QuillSimpleToolbar(
+                controller: _controller,
+                config: const QuillSimpleToolbarConfig(
+                  multiRowsDisplay: false,
+                  showFontFamily: false,
+                  showColorButton: false,
+                  showBackgroundColorButton: false,
+                  showAlignmentButtons: false,
+                  showHeaderStyle: false,
+                  showListNumbers: true,
+                  showListBullets: true,
+                  showQuote: false,
+                  showCodeBlock: false,
+                  showLink: false,
+                  showUndo: true,
+                  showRedo: true,
+                ),
+              ),
             ),
           ),
         DecoratedBox(

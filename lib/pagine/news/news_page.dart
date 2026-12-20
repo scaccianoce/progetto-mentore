@@ -374,10 +374,12 @@ class _NewsPageState extends State<NewsPage> {
       );
     }
 
-    final testo = valore?.toString().trim() ?? '';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: SelectableText(testo.isEmpty ? '-' : 'c'), // testo
+      child: visualizzaCampo(
+        campo: campo,
+        valore: valore,
+      ),
     );
   }
 

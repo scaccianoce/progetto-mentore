@@ -578,10 +578,7 @@ class _MentorePageState extends State<MentorePage> {
       bool value => value ? 'Sì' : 'No',
       _ => valore.toString(),
     };
-    if (campo.tipo == TipoCampoDinamico.testoFormattato) {
-      return VisualizzatoreQuill(delta: valore);
-    }
-    return SelectableText(testo.trim().isEmpty ? '—' : testo);
+    return visualizzaCampo(campo: campo, valore: valore);
   }
 
   /// Gestisce l’operazione interna “modifica” della pagina.

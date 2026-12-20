@@ -115,10 +115,7 @@ class _InsegnamentoPageState extends State<InsegnamentoPage>
       bool value => value ? 'Sì' : 'No',
       _ => valore.toString(),
     };
-    if (campo.tipo == TipoCampoDinamico.testoFormattato) {
-      return VisualizzatoreQuill(delta: valore);
-    }
-    return SelectableText(testo.trim().isEmpty ? '—' : testo);
+    return visualizzaCampo(campo: campo, valore: valore);
   }
 
   /// Inizializza lo stato della pagina e avvia le operazioni iniziali necessarie.

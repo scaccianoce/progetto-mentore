@@ -751,6 +751,41 @@ class VisualizzatoreQuill extends StatefulWidget {
   State<VisualizzatoreQuill> createState() => _VisualizzatoreQuillState();
 }
 
+/// Visualizza un campo applicando la rappresentazione coerente con il tipo.
+/// È il punto unico da usare nelle pagine per evitare conversioni duplicate.
+Widget visualizzaCampo({
+  required CampoDatabase campo,
+  required Object? valore,
+  bool compatto = false,
+}) {
+  if (valore == null || valore.toString().trim().isEmpty) {
+    return const Text('—');
+  }
+
+  switch (campo.tipo) {
+    case TipoCampoDinamico.testoQuill:
+      return VisualizzatoreQuill(delta: valore);
+    case TipoCampoDinamico.testoFormattato:
+      return VisualizzatoreQuill(delta: valore);
+    case TipoCampoDinamico.data:
+      return Text(formattaData(valore, valoreAssente: '—'));
+    case TipoCampoDinamico.dataOra:
+      return Text(formattaDataOra(valore, valoreAssente: '—'));
+    case TipoCampoDinamico.booleano:
+      return Text(valore == true ? 'Sì' : 'No');
+    case TipoCampoDinamico.testoMultiriga:
+    case TipoCampoDinamico.testoBreve:
+    case TipoCampoDinamico.numeroIntero:
+    case TipoCampoDinamico.numeroDecimale:
+    case TipoCampoDinamico.scelta:
+    case TipoCampoDinamico.relazione:
+    case TipoCampoDinamico.json:
+      return compatto
+          ? Text(valore.toString(), maxLines: 3, overflow: TextOverflow.ellipsis)
+          : SelectableText(valore.toString());
+  }
+}
+
 class _VisualizzatoreQuillState extends State<VisualizzatoreQuill> {
   QuillController? _controller;
 

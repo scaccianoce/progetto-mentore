@@ -227,10 +227,7 @@ class _ProfiloPageState extends State<ProfiloPage> {
       bool value => value ? 'Sì' : 'No',
       _ => valore.toString(),
     };
-    if (campo.tipo == TipoCampoDinamico.testoFormattato) {
-      return VisualizzatoreQuill(delta: valore);
-    }
-    return SelectableText(testo.trim().isEmpty ? '—' : testo);
+    return visualizzaCampo(campo: campo, valore: valore);
   }
 
   Widget? _cardPartecipazione(BuildContext context) {

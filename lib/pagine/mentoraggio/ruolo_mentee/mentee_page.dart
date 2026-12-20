@@ -390,10 +390,7 @@ class _MenteePageState extends State<MenteePage> {
       bool value => value ? 'Sì' : 'No',
       _ => valore.toString(),
     };
-    if (campo.tipo == TipoCampoDinamico.testoFormattato) {
-      return VisualizzatoreQuill(delta: valore);
-    }
-    return SelectableText(testo.trim().isEmpty ? '—' : testo);
+    return visualizzaCampo(campo: campo, valore: valore);
   }
 
   /// Gestisce l’operazione interna “link pdf” della pagina.
