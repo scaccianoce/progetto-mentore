@@ -792,6 +792,7 @@ class _VisualizzatoreQuillState extends State<VisualizzatoreQuill> {
   }
 
   @override
+  @override
   Widget build(BuildContext context) {
     if (_controller != null) {
       return QuillEditor.basic(
@@ -804,64 +805,12 @@ class _VisualizzatoreQuillState extends State<VisualizzatoreQuill> {
       );
     }
 
-    final testo = widget.delta?.toString() ?? '';
-    if (testo.trim().isEmpty) {
-      return const Text('Nessun testo.');
-    }
+    final testo = widget.delta?.toString().trim() ?? '';
 
-    final TextStyle base =
-        Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16);
-    final List<InlineSpan> parti = <InlineSpan>[];
-    final RegExp tag = RegExp(
-      r'<\s*(/?)\s*(b|strong|i|em|small|big|br)\s*/?\s*>',
-      caseSensitive: false,
+    return Text(
+      testo.isEmpty ? 'Nessun testo.' : testo,
+      style: Theme.of(context).textTheme.bodyLarge,
     );
-
-    int posizione = 0;
-    int grassetto = 0;
-    int corsivo = 0;
-    final List<double> dimensioni = <double>[1];
-
-    void aggiungi(String valore) {
-      if (valore.isEmpty) return;
-      parti.add(
-        TextSpan(
-          text: _decodificaHtml(valore),
-          style: base.copyWith(
-            fontWeight: grassetto > 0 ? FontWeight.bold : base.fontWeight,
-            fontStyle: corsivo > 0 ? FontStyle.italic : base.fontStyle,
-            fontSize: (base.fontSize ?? 16) * dimensioni.last,
-          ),
-        ),
-      );
-    }
-
-    for (final RegExpMatch corrispondenza in tag.allMatches(testo)) {
-      aggiungi(testo.substring(posizione, corrispondenza.start));
-      final bool chiusura = corrispondenza.group(1) == '/';
-      final String nome = corrispondenza.group(2)!.toLowerCase();
-
-      if (nome == 'br') {
-        aggiungi('\n');
-      } else if (nome == 'b' || nome == 'strong') {
-        grassetto = chiusura
-            ? (grassetto > 0 ? grassetto - 1 : 0)
-            : grassetto + 1;
-      } else if (nome == 'i' || nome == 'em') {
-        corsivo = chiusura ? (corsivo > 0 ? corsivo - 1 : 0) : corsivo + 1;
-      } else if (nome == 'small' || nome == 'big') {
-        if (chiusura) {
-          if (dimensioni.length > 1) dimensioni.removeLast();
-        } else {
-          dimensioni.add(dimensioni.last * (nome == 'small' ? 0.85 : 1.2));
-        }
-      }
-
-      posizione = corrispondenza.end;
-    }
-
-    aggiungi(testo.substring(posizione));
-    return Text.rich(TextSpan(children: parti));
   }
 }
 
