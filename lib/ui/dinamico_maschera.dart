@@ -213,7 +213,7 @@ class _MascheraDinamicaState extends State<MascheraDinamica> {
     ),
     TipoCampoDinamico.scelta => _menuScelta(campo),
     TipoCampoDinamico.relazione => _menuRelazione(campo),
-    TipoCampoDinamico.testoFormattato => _modificabile(campo)
+    TipoCampoDinamico.testoFormattato || TipoCampoDinamico.testoQuill => _modificabile(campo)
         ? EditorQuillWysiwyg(
             valoreIniziale: _valoreQuill(campo),
             etichetta: _etichettaCampo(campo),
@@ -386,7 +386,8 @@ class _MascheraDinamicaState extends State<MascheraDinamica> {
       if (_usaController(campo.tipo)) {
         final originale = _controller[campo.nome]!.text;
         final multilinea = campo.tipo == TipoCampoDinamico.testoMultiriga ||
-            campo.tipo == TipoCampoDinamico.testoFormattato;
+            campo.tipo == TipoCampoDinamico.testoFormattato ||
+            campo.tipo == TipoCampoDinamico.testoQuill;
         final testo = multilinea
             ? (originale.trim().isEmpty ? '' : originale)
             : originale.trim();
@@ -524,6 +525,7 @@ bool _usaController(TipoCampoDinamico tipo) => switch (tipo) {
   TipoCampoDinamico.testoBreve ||
   TipoCampoDinamico.testoMultiriga ||
   TipoCampoDinamico.testoFormattato ||
+  TipoCampoDinamico.testoQuill ||
   TipoCampoDinamico.numeroIntero ||
   TipoCampoDinamico.numeroDecimale ||
   TipoCampoDinamico.json => true,
@@ -540,7 +542,8 @@ String _testoIniziale(CampoDatabase campo, Object? valore) {
 
 Object? _convertiTesto(CampoDatabase campo, String testo) {
   if (testo.isEmpty) return null;
-  if (campo.tipo == TipoCampoDinamico.testoFormattato) {
+  if (campo.tipo == TipoCampoDinamico.testoQuill ||
+      campo.tipo == TipoCampoDinamico.testoFormattato) {
     try {
       final decoded = jsonDecode(testo);
       if (decoded is Map && decoded['ops'] is List) return decoded;
@@ -552,6 +555,7 @@ Object? _convertiTesto(CampoDatabase campo, String testo) {
       testo.replaceAll(',', '.'),
     ),
     TipoCampoDinamico.json => jsonDecode(testo),
+    TipoCampoDinamico.testoQuill => jsonDecode(testo),
     _ => testo,
   };
 }
